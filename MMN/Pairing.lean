@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.RepairWitness
 
+/-!
+# Internal pairings
+
+Extracts an internal perfect matching and defines the partner map used to organize
+matched pairs.
+-/
+
 namespace MMN
 
 /-- Extract the fixed internal matching directly on the internal vertex type. -/

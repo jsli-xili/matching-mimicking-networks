@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.StateGrowth
 import Mathlib.Tactic.Choose
 
+/-!
+# Deficiency barriers
+
+Builds a charge assignment from a maximum feasible state and derives the deficiency and
+block-size bounds used to locate a barrier.
+-/
+
 namespace MMN
 
 variable {V : Type*} [Fintype V] [DecidableEq V]

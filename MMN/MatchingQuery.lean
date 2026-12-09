@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.EdgeListGraph
 import MMN.Saturation
 
+/-!
+# Matching queries
+
+Defines the retained vertex set and matching-oracle interface used by the deterministic
+construction.
+-/
+
 namespace MMN
 open EdgeListGraph
 

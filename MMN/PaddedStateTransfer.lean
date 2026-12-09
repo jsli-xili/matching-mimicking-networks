@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.TwoStageMatrix
 
+/-!
+# State transfer for padded matrices
+
+Establishes row-selection identities connecting the full padded matrix to its restricted
+boundary matrix.
+-/
+
 namespace MMN
 open Matrix
 open scoped BigOperators

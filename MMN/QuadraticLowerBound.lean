@@ -383,7 +383,7 @@ theorem quadraticLowerBound_all (k : ℕ) (hk : 4 ≤ k) :
   obtain ⟨n,G,_,hG⟩ := quadraticLowerBound_bipartite_padded k hk
   exact ⟨n,G,fun q H hH => (Nat.le_add_right _ _).trans (hG q H hH)⟩
 
-/-- The precise bound in Theorem 1.2, in natural-number arithmetic. -/
+/-- A weaker total-order bound in natural-number arithmetic. -/
 theorem quadraticLowerBound_paper (k : ℕ) (hk : 4 ≤ k) :
     ∃ (n : ℕ) (G : SimpleGraph (Vertex k n)), G.IsBipartite ∧
       ∀ (q : ℕ) (H : SimpleGraph (Vertex k q)), Equivalent G H →
@@ -405,5 +405,16 @@ theorem quadraticLowerBound_asymptotic (k : ℕ) (hk : 8 ≤ k) :
     k*k ≤ (8*(k/4))*(8*(k/4)) := h'
     _ = 64*((k/4)*(k/4)) := by ring
     _ ≤ 64*(k+q) := Nat.mul_le_mul_left 64 (hG q H hH)
+
+/-- The padded bipartite grid forces at least `m*m - 4*m` internal vertices,
+where `m = k/4`. The replacement graph is unrestricted. -/
+theorem quadraticLowerBound_internal (k : ℕ) (hk : 4 ≤ k) :
+    ∃ (n : ℕ) (G : SimpleGraph (Vertex k n)), G.IsBipartite ∧
+      ∀ (q : ℕ) (H : SimpleGraph (Vertex k q)), Equivalent G H →
+        (k/4)*(k/4) - 4*(k/4) ≤ q := by
+  obtain ⟨n, G, hb, hG⟩ := quadraticLowerBound_bipartite_padded k hk
+  refine ⟨n, G, hb, fun q H hH => ?_⟩
+  have h := hG q H hH
+  omega
 
 end MMN

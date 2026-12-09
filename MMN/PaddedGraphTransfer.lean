@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.PaddedRootWitness
 import MMN.CompressionRelabel
 
+/-!
+# Transfer through padded graphs
+
+Transfers matching information between the padded graph and its quotient, preserving the
+relevant state correspondence.
+-/
+
 namespace MMN
 open Matrix
 

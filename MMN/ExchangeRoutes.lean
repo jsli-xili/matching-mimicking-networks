@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.HallExchange
 
+/-!
+# Exchange routes
+
+Formalizes assignments and alternating routes through grid cuts, including uniqueness
+and reverse-reachability properties.
+-/
+
 namespace MMN
 
 open Relation

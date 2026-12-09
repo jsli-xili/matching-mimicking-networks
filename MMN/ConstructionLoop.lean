@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.ConstructionRound
 import MMN.ReductionLoop
 
+/-!
+# Deterministic construction loop
+
+Connects a normalized reduction round to the iterative construction and proves its
+state, output-size, and query-count invariants.
+-/
+
 namespace MMN
 open EdgeListGraph
 open scoped symmDiff

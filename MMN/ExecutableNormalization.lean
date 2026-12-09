@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.MatchingExtraction
 import Mathlib.Data.Finset.Sort
 
+/-!
+# Executable terminal normalization
+
+Implements terminal twisting on the edge-list representation and proves the adjacency
+and relabeling specifications.
+-/
+
 open scoped symmDiff
 
 namespace MMN

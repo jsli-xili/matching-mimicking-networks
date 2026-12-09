@@ -41,12 +41,17 @@ def main():
     def source_fingerprint():
         paths = [ROOT / "lean-toolchain", ROOT / "lakefile.toml", ROOT / "lake-manifest.json",
                  *ROOT.glob("*.lean"), *(ROOT / "MMN").rglob("*.lean"),
-                 *(ROOT / "Verification").glob("*.py"), V / "statement_lock.json"]
+                 *(ROOT / "Verification").glob("*.py"), *(ROOT / "Verification").glob("*.lean"), V / "statement_lock.json"]
         return {str(x.relative_to(ROOT)): hashlib.sha256(x.read_bytes()).hexdigest()
                 for x in sorted(paths)}
 
     original = source_fingerprint()
     (logs / "source-hashes.json").write_text(json.dumps(original, indent=2) + "\n", encoding="utf-8")
+
+    stages = []
+    def record_stage(stage, argv, rc, error=None):
+        stages.append({"stage": stage, "command": list(map(str, argv)), "exit_code": rc, "error": error})
+        (logs / "exit-codes.json").write_text(json.dumps(stages, indent=2) + "\n", encoding="utf-8")
 
     def run(stage, argv, cwd=ROOT, quiet=False):
         path = logs / (stage + ".log")
@@ -63,7 +68,9 @@ def main():
                         print(chunk.decode("utf-8", errors="replace").rstrip("\r\n"), flush=True)
                 rc = proc.wait()
         except OSError as e:
+            record_stage(stage, argv, None, str(e))
             raise SystemExit(f"{stage}: {e}; logs: {logs}") from e
+        record_stage(stage, argv, rc)
         if rc:
             raise SystemExit(f"{stage} failed with exit code {rc}; see {path}")
         return path
@@ -115,6 +122,7 @@ def main():
     env_ver = run("lake-env-lean-version", ["lake", "env", "lean", "--version"])
     if not re.search(rb"\bversion 4\.34\.1(?:[, )]|$)", env_ver.read_bytes()):
         raise SystemExit("Lake environment selected a different Lean version")
+    run("specifications", ["lake", "env", "lean", "Verification/Specifications.lean"])
     log = run("core-audit", ["lake", "env", "lean", audit])
     run("core-axiom-check", [sys.executable, V / "check_axioms.py", audit, log])
     check_deps(True, "final")
@@ -123,8 +131,7 @@ def main():
     for script in ("check_statements.py", "check_source.py", "check_imports.py"):
         run("final-" + script[:-3], [sys.executable, V / script])
     (logs / "PASS.txt").write_text(
-        "The pinned Lean build and specified axiom audits passed.\n"
-        "This marker does not certify machine-time complexity or an independent comparator check.\n",
+        "The pinned Lean build, specification checks and specified axiom audits passed.\n",
         encoding="utf-8")
     print(f"Requested checks passed. Logs: {logs}")
 

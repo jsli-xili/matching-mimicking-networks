@@ -4,19 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jiashuo Li
 -/
 
-/-
-Compatibility shim for the pinned Mathlib revision (`v4.34.1`,
-`d13f23b723b8a846827a245b89c10fc7d3f11612`).
+/-!
+# Boolean equality for sum vertices
 
-In this revision, `List` membership is decided by
-`List.instDecidableMemOfLawfulBEq`, so a `LawfulBEq` instance is required for the
-element type.  Lean's core supplies `Sum.instBEq` but no lawful instance for
-`Sum`; consequently `Decidable (p ∈ l)` fails for lists of
-`Vertex k n = Fin k ⊕ Fin n` and of pairs of vertices, which the executable
-edge-list representation relies on (`MMN.EdgeListGraph.adjacent`).
-
-The instance below is the standard lawful instance for `Sum.instBEq`: matching
-compares the two constructors by the corresponding component comparison.  
+Supplies the lawful `BEq` instance for sum types used by `Vertex k n` and vertex pairs
+in the explicit edge-list representation.
 -/
 
 universe u v

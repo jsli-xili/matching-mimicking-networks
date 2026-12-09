@@ -8,6 +8,13 @@ import MMN.Bypass
 import MMN.Extremal
 import Mathlib.Data.Fintype.Card
 
+/-!
+# Repair witnesses
+
+Uses extremality to associate a rejected cross edge and a feasible-state witness with
+each internal matched pair.
+-/
+
 namespace MMN
 
 /-- If the old cross edges are already present, the bypass adds no edges. -/

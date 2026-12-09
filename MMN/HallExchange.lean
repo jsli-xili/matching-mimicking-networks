@@ -183,7 +183,7 @@ theorem exists_exchange_cut (R : V → V → Prop) (B : Finset V)
 
 /-- The exceptional base vertex of a Hall certificate separates every
 source in its neighborhood from every target outside that neighborhood.
-The relation permits a walk to enter the cut, but not to leave it. -/
+Once a walk enters the cut, every subsequent vertex remains in it. -/
 theorem exchange_cut_blocks_walk (R : V → V → Prop) (B C : Finset V) (c a x : V)
     (hcut : B ∩ slotNeighbors R C = insert c C)
     (ha : a ∈ slotNeighbors R C) (hx : x ∉ slotNeighbors R C) :

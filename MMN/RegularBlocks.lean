@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.ActualBarrierBudget
 
+/-!
+# Regular odd blocks
+
+Establishes matching-partner structure and root-selection properties for regular
+components outside a Tutte barrier.
+-/
+
 namespace MMN
 
 variable {V : Type*} [Fintype V] [DecidableEq V]

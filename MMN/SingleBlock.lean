@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.Complete
 import Mathlib.Tactic.Tauto
 
+/-!
+# Single-block replacement
+
+Proves matching-lifting equivalences for replacing an odd block by a selected root and
+characterizes the resulting feasible states.
+-/
+
 namespace MMN
 open scoped Classical
 

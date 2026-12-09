@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.SingleBlock
 import MMN.RepairCountBridge
 
+/-!
+# Safe local candidates
+
+Selects a regular odd block and root whose replacement preserves the feasible-state
+family under the repair-count hypothesis.
+-/
+
 namespace MMN
 open scoped Classical
 

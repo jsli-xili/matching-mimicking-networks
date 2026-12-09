@@ -5,3 +5,10 @@ Authors: Jiashuo Li
 -/
 
 import MMN.MainTheorems
+
+/-!
+# Public theorem interface
+
+Imports the four main MMN theorem statements and their public construction guarantees.
+-/
+

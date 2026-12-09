@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.StateSearch
 
+/-!
+# Finite reduction loop
+
+Defines the abstract reduction step and iterates it while tracking state preservation
+and the number of rounds.
+-/
+
 namespace MMN
 
 /-- A reduction step reports the next object, if any, and its oracle calls. -/

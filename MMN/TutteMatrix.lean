@@ -253,8 +253,7 @@ section GenericMatrix
 
 variable {V : Type*} [LinearOrder V]
 
--- Use the entrywise Matrix.map form explicitly: the homomorphism lemmas
--- are stated with mapMatrix, and rewriting does not unfold that interface.
+-- The entrywise `Matrix.map` form matches the determinant homomorphism lemmas.
 private theorem det_map_entries {ι R S : Type*} [Fintype ι] [DecidableEq ι]
     [CommRing R] [CommRing S] (f : R →+* S) (A : Matrix ι ι R) :
     (A.map f).det = f A.det := (f.map_det A).symm

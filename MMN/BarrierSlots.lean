@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.TightTerminalBarrier
 import MMN.Assembly
 
+/-!
+# Slots associated with a tight barrier
+
+Turns barrier components into a finite slot system and proves the matching
+correspondences used in the Hall argument.
+-/
+
 namespace MMN
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}

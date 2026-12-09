@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.ExecutableNormalization
 
+/-!
+# Terminal padding
+
+Adds auxiliary vertices adjacent to terminals and proves the adjacency and
+feasible-state properties of the padded graph.
+-/
+
 namespace MMN
 open EdgeListGraph
 
@@ -76,7 +83,7 @@ private def paddingStateBool (f : PaddingVertex k n q → PaddingVertex k n q) (
   | .inl _ => true
   | .inr _ => false
 
-/-- Read the set of terminals paired with original vertices, not auxiliaries. -/
+/-- Extract the terminals whose partners are original vertices. -/
 def paddingState (f : PaddingVertex k n q → PaddingVertex k n q) : Finset (Fin k) :=
   Finset.univ.filter (fun t => paddingStateBool f t = true)
 

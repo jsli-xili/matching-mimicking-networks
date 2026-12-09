@@ -1,4 +1,4 @@
-"""Reject obvious trust bypasses in project Lean sources (not a kernel audit)."""
+"""Scan Lean sources for prohibited declarations and commands."""
 import re
 from pathlib import Path
 root = Path(__file__).resolve().parent.parent
@@ -34,7 +34,7 @@ def strip_comments_and_strings(s):
         raise ValueError('unclosed comment')
     return ''.join(out)
 
-sources = sorted(root.glob('*.lean')) + sorted((root/'MMN').rglob('*.lean'))
+sources = sorted(root.glob('*.lean')) + sorted((root/'MMN').rglob('*.lean')) + sorted((root/'Verification').glob('*.lean'))
 for path in sources:
     code = strip_comments_and_strings(path.read_text(encoding='utf-8-sig'))
     bad = re.search(r'\b(?:sorry|admit|sorryAx|native_decide|implemented_by|extern)\b|(?m:^\s*(?:(?:private|protected|noncomputable)\s+)*(?:axiom|constant|unsafe)\b)', code)

@@ -37,15 +37,14 @@ noncomputable def regularOdd {G : SimpleGraph V} {S : Set V}
   classical
   exact (terminalFreeOdd C I).filter fun c => (crossingEndpoints C I f c).card = 1
 
-/-- Every terminal-free odd block uses at least one distinct endpoint in the internal
-    barrier. Reserving the endpoints of the single-crossing blocks leaves at most `2*k`
-    unreserved internal barrier vertices. -/
-theorem actual_single_cross_budget {G : SimpleGraph V} {S I : Set V}
+/-- Deficiency consumes part of the terminal budget for unreserved barrier vertices. -/
+theorem single_cross_budget_of_deficiency {G : SimpleGraph V} {S I : Set V}
     (C : OddBarrier G S) (T : Finset V) (k : ℕ)
     (hI : I ⊆ S) (hT : ∀ x ∈ S, x ∉ I → x ∈ T) (hk : T.card ≤ k)
     (f : V → V) (hf : Function.Involutive f)
-    (hm : ∀ x ∈ I, G.Adj x (f x) ∧ f x ∈ I) :
-    (internalBarrier C I).card - (regularOdd C I f).card ≤ 2*k := by
+    (hm : ∀ x ∈ I, G.Adj x (f x) ∧ f x ∈ I)
+    (d : ℕ) (hd : C.B.card + d ≤ C.m) (hdk : d ≤ k) :
+    (internalBarrier C I).card - (regularOdd C I f).card ≤ 2*(k - d) := by
   classical
   let good := terminalFreeOdd C I
   let B := internalBarrier C I
@@ -93,8 +92,19 @@ theorem actual_single_cross_budget {G : SimpleGraph V} {S I : Set V}
     have h := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ good)
     simpa only [other,Finset.card_univ,Fintype.card_fin] using h
   have hBcard : B.card ≤ C.B.card := Finset.card_le_card (Finset.filter_subset _ _)
-  have hdef := C.defect
-  have hbudget : B.card ≤ good.card + k := by omega
-  exact single_cross_budget B good cross k hsub hdis hnonempty hbudget
+  have hbudget : B.card ≤ good.card + (k - d) := by omega
+  exact single_cross_budget B good cross (k - d) hsub hdis hnonempty hbudget
+
+/-- Every terminal-free odd block uses at least one distinct endpoint in the internal
+    barrier. Reserving the endpoints of the single-crossing blocks leaves at most `2*k`
+    unreserved internal barrier vertices. -/
+theorem actual_single_cross_budget {G : SimpleGraph V} {S I : Set V}
+    (C : OddBarrier G S) (T : Finset V) (k : ℕ)
+    (hI : I ⊆ S) (hT : ∀ x ∈ S, x ∉ I → x ∈ T) (hk : T.card ≤ k)
+    (f : V → V) (hf : Function.Involutive f)
+    (hm : ∀ x ∈ I, G.Adj x (f x) ∧ f x ∈ I) :
+    (internalBarrier C I).card - (regularOdd C I f).card ≤ 2*k := by
+  simpa using single_cross_budget_of_deficiency C T k hI hT hk f hf hm 0
+    (by simpa using C.defect.le) (Nat.zero_le k)
 
 end MMN

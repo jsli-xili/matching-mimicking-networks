@@ -29,8 +29,8 @@ private theorem det_nonzero_transport {I F : Type*} [Fintype I] [CommRing F]
   cases hd
   exact h
 
-/-- Compare the cardinalities of two filters via implication of their
-    predicates. The two decision procedures need not be definitionally equal. -/
+/-- Compare two filter cardinalities using implication between their
+    predicates, independently of the chosen decidability instances. -/
 private theorem filter_card_le_of_imp {P : Type*} [Fintype P]
     {q r : P → Prop} {dq : DecidablePred q} {dr : DecidablePred r}
     (h : ∀ x, q x → r x) :

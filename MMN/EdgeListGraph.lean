@@ -9,6 +9,13 @@ import MMN.BEqCompat
 import Mathlib.Data.List.OfFn
 import Mathlib.Tactic.Tauto
 
+/-!
+# Explicit edge-list graphs
+
+Defines the finite graph representation, adjacency relation, and edge-addition
+operations used by the machine-level constructions.
+-/
+
 namespace MMN
 
 /-- A finite undirected graph represented by a list of vertex pairs.
@@ -70,7 +77,7 @@ theorem mem_vertices (v : Vertex k n) : v ∈ vertices k n := by
   cases v <;> simp [vertices, List.mem_ofFn]
 
 /-- Enumerate ordered pairs, including diagonals. The saturation pass skips loops
-and already present edges, so testing both orientations does not affect correctness. -/
+and existing edges; symmetry identifies the two orientations of each edge. -/
 def edgeCandidates (k n : ℕ) : List (Edge k n) :=
   (vertices k n).flatMap (fun x => (vertices k n).map (fun y => (x, y)))
 

@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.CandidateGraph
 
+/-!
+# Safe deletion of matched pairs
+
+Defines deletion of an internal matched pair and proves preservation of the
+feasible-state family when all cross edges are present.
+-/
+
 namespace MMN
 
 variable {k n : ℕ}

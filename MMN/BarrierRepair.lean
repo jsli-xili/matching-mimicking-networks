@@ -6,12 +6,18 @@ Authors: Jiashuo Li
 
 import MMN.Pairing
 
+/-!
+# Repairs across a barrier
+
+Shows that bypass repairs meet the barrier in nonsingleton blocks and excludes repairs
+outside the barrier.
+-/
+
 namespace MMN
 
 variable {V C : Type*} [DecidableEq V] [DecidableEq C]
 
-/-- An odd block of a matched set must send a matching edge out of the block.
-    This argument does not depend on how the blocks were constructed. -/
+/-- Every odd subset of a matched set has a matching edge leaving it. -/
 theorem odd_block_has_exit (G : SimpleGraph V) (S : Set V) (D : Finset V)
     (hD : (D : Set V) ⊆ S) (hodd : Odd D.card)
     (f : V → V) (hf : Function.Involutive f)

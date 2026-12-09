@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.RepairKernel
 import MMN.Schur
 
+/-!
+# Bordered repair matrices
+
+Defines the bordered Tutte matrices for cloned matched pairs and proves determinant
+identities that characterize repair states.
+-/
+
 namespace MMN
 open Matrix
 open scoped BigOperators Matrix
@@ -14,7 +21,7 @@ open scoped BigOperators Matrix
 section Border
 variable {F I : Type*} [Field F] [Fintype I] [DecidableEq I]
 
-/-- Explicit two-column border, using Bool instead of a separate 2x2 matrix. -/
+/-- The two added indices of the border are represented by `Bool`. -/
 def repairBorder (A : Matrix I I F) (a b : I → F) (d : F) :
     Matrix (I ⊕ Bool) (I ⊕ Bool) F :=
   fun i j => match i, j with

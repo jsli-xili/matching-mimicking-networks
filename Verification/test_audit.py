@@ -1,4 +1,4 @@
-"""Regression tests for the axiom-log parser; these do not run Lean."""
+"""Regression tests for axiom-log parsing."""
 import tempfile
 import unittest
 from pathlib import Path

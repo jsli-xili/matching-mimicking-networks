@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.Bypass
 
+/-!
+# Edge safety
+
+Characterizes safe edge additions and matched-pair deletions, and proves persistence of
+witnesses for rejected edges.
+-/
+
 namespace MMN
 
 variable {V : Type*}

@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.BarrierSearch
 import Mathlib.Data.Finset.Sort
 
+/-!
+# Candidate quotient graphs
+
+Defines restriction and relabeling maps for candidate quotients and proves their
+injectivity and state correspondence.
+-/
+
 namespace MMN
 open EdgeListGraph
 
@@ -52,15 +59,15 @@ def rootNeighbors (oracle : MatchingOracle k n) (G : EdgeListGraph k n)
     (D : Finset (Vertex k n)) : List (Vertex k n) :=
   (rootQueryVertices D).filter (fun y => oracle G (insert y D))
 
-theorem mem_rootNeighbors (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
-    (G : EdgeListGraph k n) (D : Finset (Vertex k n)) (y : Vertex k n) :
+private theorem mem_rootNeighbors_on (oracle : MatchingOracle k n) (G : EdgeListGraph k n)
+    (hok : ∀ S, oracle G S = true ↔ MatchingOn G.toGraph (S : Set (Vertex k n))) (D : Finset (Vertex k n)) (y : Vertex k n) :
     y ∈ rootNeighbors oracle G D ↔ y ∉ D ∧ MatchingOn G.toGraph ((D : Set (Vertex k n)) ∪ {y}) := by
   have he : ((insert y D : Finset (Vertex k n)) : Set (Vertex k n)) =
       (D : Set (Vertex k n)) ∪ {y} := by
     ext z
     simp [or_comm]
   simp only [rootNeighbors,rootQueryVertices,List.mem_filter,mem_vertices,true_and,decide_eq_true_eq]
-  rw [hok G (insert y D),he]
+  rw [hok (insert y D),he]
 
 def rootAdjacency (G : EdgeListGraph k n) (r : Vertex k n)
     (neighbors : List (Vertex k n)) (x y : Vertex k n) : Bool :=
@@ -69,8 +76,8 @@ def rootAdjacency (G : EdgeListGraph k n) (r : Vertex k n)
   else if y = r then decide (x ∈ neighbors)
   else G.adjacent x y
 
-theorem rootAdjacency_correct (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
-    (G : EdgeListGraph k n) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
+private theorem rootAdjacency_correct_on (oracle : MatchingOracle k n) (G : EdgeListGraph k n)
+    (hok : ∀ S, oracle G S = true ↔ MatchingOn G.toGraph (S : Set (Vertex k n))) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
     (x y : Vertex k n) (hx : x ∉ D ∨ x = r) (hy : y ∉ D ∨ y = r) :
     rootAdjacency G r (rootNeighbors oracle G D) x y = true ↔
       (rootQuotient G.toGraph D r).Adj x y := by
@@ -80,14 +87,14 @@ theorem rootAdjacency_correct (oracle : MatchingOracle k n) (hok : MatchingOracl
   · by_cases hxr : x = r
     · subst x
       have hyD : y ∉ D := hy.resolve_right (Ne.symm he)
-      rw [rootAdjacency,if_neg he,if_pos rfl,decide_eq_true_eq,mem_rootNeighbors oracle hok,
+      rw [rootAdjacency,if_neg he,if_pos rfl,decide_eq_true_eq,mem_rootNeighbors_on oracle G hok,
         rootQuotient_adj_root G.toGraph D r hr hyD]
       simp [hyD]
     · by_cases hyr : y = r
       · subst y
         have hxD : x ∉ D := hx.resolve_right hxr
         rw [rootAdjacency,if_neg he,if_neg hxr,if_pos rfl,decide_eq_true_eq,
-          mem_rootNeighbors oracle hok]
+          mem_rootNeighbors_on oracle G hok]
         rw [show (rootQuotient G.toGraph D r).Adj x r ↔ (rootQuotient G.toGraph D r).Adj r x from
           ⟨fun h => h.symm,fun h => h.symm⟩,rootQuotient_adj_root G.toGraph D r hr hxD]
         simp [hxD]
@@ -114,8 +121,8 @@ private theorem keepMap_outside_or_root (D : Finset (Vertex k n)) (r : Vertex k 
   | inr i =>
     exact (Finset.mem_filter.mp ((rootKeep D r).orderIsoOfFin rfl i).property).2
 
-theorem materializeRoot_toGraph (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
-    (G : EdgeListGraph k n) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
+private theorem materializeRoot_toGraph_on (oracle : MatchingOracle k n) (G : EdgeListGraph k n)
+    (hok : ∀ S, oracle G S = true ↔ MatchingOn G.toGraph (S : Set (Vertex k n))) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
     (hD : (D : Set (Vertex k n)) ⊆ retained ∅) :
     (materializeRoot oracle G D r).toGraph =
       (rootQuotient G.toGraph D r).comap (keepMap k (rootKeep D r)) := by
@@ -124,8 +131,8 @@ theorem materializeRoot_toGraph (oracle : MatchingOracle k n) (hok : MatchingOra
   simp only [SimpleGraph.comap_adj]
   have hx := keepMap_outside_or_root D r hD x
   have hy := keepMap_outside_or_root D r hD y
-  rw [rootAdjacency_correct oracle hok G D r hr _ _ hx hy,
-    rootAdjacency_correct oracle hok G D r hr _ _ hy hx]
+  rw [rootAdjacency_correct_on oracle G hok D r hr _ _ hx hy,
+    rootAdjacency_correct_on oracle G hok D r hr _ _ hy hx]
   constructor
   · rintro ⟨_,h | h⟩
     · exact h
@@ -133,12 +140,12 @@ theorem materializeRoot_toGraph (oracle : MatchingOracle k n) (hok : MatchingOra
   · intro h
     exact ⟨fun he => h.ne (congrArg (keepMap k (rootKeep D r)) he),Or.inl h⟩
 
-theorem feasible_materializeRoot (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
-    (G : EdgeListGraph k n) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
+theorem feasible_materializeRoot_on (oracle : MatchingOracle k n) (G : EdgeListGraph k n)
+    (hok : ∀ S, oracle G S = true ↔ MatchingOn G.toGraph (S : Set (Vertex k n))) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
     (hD : (D : Set (Vertex k n)) ⊆ retained ∅) (X : Finset (Fin k)) :
     Feasible (materializeRoot oracle G D r).toGraph X ↔
       MatchingOn (rootQuotient G.toGraph D r) (rootState D r (retained X)) := by
-  rw [feasible_iff_matchingOn,materializeRoot_toGraph oracle hok G D r hr hD]
+  rw [feasible_iff_matchingOn,materializeRoot_toGraph_on oracle G hok D r hr hD]
   let e := keepEquiv k (rootKeep D r)
   have hpre : e ⁻¹' quotientState X = retained X := by
     ext v
@@ -146,6 +153,18 @@ theorem feasible_materializeRoot (oracle : MatchingOracle k n) (hok : MatchingOr
   have htransport := matchingOn_comap_equiv e (rootCandidate G.toGraph D r) (quotientState X)
   rw [hpre] at htransport
   exact htransport.trans (rootCandidate_matching_iff G.toGraph D r hD X)
+
+theorem mem_rootNeighbors (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
+    (G : EdgeListGraph k n) (D : Finset (Vertex k n)) (y : Vertex k n) :
+    y ∈ rootNeighbors oracle G D ↔ y ∉ D ∧ MatchingOn G.toGraph ((D : Set (Vertex k n)) ∪ {y}) :=
+  mem_rootNeighbors_on oracle G (hok G) D y
+
+theorem feasible_materializeRoot (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
+    (G : EdgeListGraph k n) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
+    (hD : (D : Set (Vertex k n)) ⊆ retained ∅) (X : Finset (Fin k)) :
+    Feasible (materializeRoot oracle G D r).toGraph X ↔
+      MatchingOn (rootQuotient G.toGraph D r) (rootState D r (retained X)) :=
+  feasible_materializeRoot_on oracle G (hok G) D r hr hD X
 
 /-- Regardless of the equivalence test, every state of a legitimate root
 candidate is a state of the original graph. -/
@@ -192,5 +211,19 @@ theorem rootKeep_card_add_two_le (D : Finset (Vertex k n)) (r : Vertex k n)
   have hc := rootReplacementVertices_card_add_two_le U D r hsub hr hodd hlarge
   rw [← he,Finset.card_map,hUc] at hc
   exact hc
+
+theorem rootAdjacency_correct (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
+    (G : EdgeListGraph k n) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
+    (x y : Vertex k n) (hx : x ∉ D ∨ x = r) (hy : y ∉ D ∨ y = r) :
+    rootAdjacency G r (rootNeighbors oracle G D) x y = true ↔
+      (rootQuotient G.toGraph D r).Adj x y :=
+  rootAdjacency_correct_on oracle G (hok G) D r hr x y hx hy
+
+theorem materializeRoot_toGraph (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
+    (G : EdgeListGraph k n) (D : Finset (Vertex k n)) (r : Vertex k n) (hr : r ∈ D)
+    (hD : (D : Set (Vertex k n)) ⊆ retained ∅) :
+    (materializeRoot oracle G D r).toGraph =
+      (rootQuotient G.toGraph D r).comap (keepMap k (rootKeep D r)) :=
+  materializeRoot_toGraph_on oracle G (hok G) D r hr hD
 
 end MMN

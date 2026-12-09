@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.NormalizedCounting
 import MMN.MatchingQuery
 
+/-!
+# Repair search
+
+Defines the repair oracle and a finite search procedure, with soundness and completeness
+relative to the stored witness family.
+-/
+
 namespace MMN
 
 variable {k p : ℕ}

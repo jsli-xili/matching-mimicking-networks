@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.BarrierRepair
 
+/-!
+# Tutte barriers for local reductions
+
+Constructs odd barriers for nonmatching completions and proves the intersection
+properties of bypass repairs.
+-/
+
 namespace MMN
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
@@ -124,7 +131,7 @@ theorem exists_oddBarrier_with_even_deficiency (G : SimpleGraph V) (S : Set V)
       ((q c).val.mem_supp_congr_adj hAdj).mp hw'
     exact (hDmem c y₁).mpr hy'
 
-/-- Extract the ambient odd-block obstruction, without a parity assumption. -/
+/-- Every nonmatching vertex set admits an ambient odd-block obstruction. -/
 theorem exists_oddBarrier_of_no_matching (G : SimpleGraph V) (S : Set V)
     (hn : ¬ MatchingOn G S) : Nonempty (OddBarrier G S) := by
   obtain ⟨C, _⟩ := exists_oddBarrier_with_even_deficiency G S hn

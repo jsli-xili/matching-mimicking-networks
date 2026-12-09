@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.CompressionPush
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 
+/-!
+# Scaling component contributions
+
+Shows that scaling the selected component basis preserves the determinant conditions
+used in the compression argument.
+-/
+
 namespace MMN
 open Matrix
 open scoped BigOperators

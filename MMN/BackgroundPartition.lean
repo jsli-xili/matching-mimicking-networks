@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.RegularBlocks
 
+/-!
+# Background partition
+
+Partitions vertices outside the barrier into the regular blocks used by the
+component-compression argument.
+-/
+
 namespace MMN
 open scoped Classical
 

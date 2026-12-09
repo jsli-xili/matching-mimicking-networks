@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.PaddedStateTransfer
 import MMN.BarrierRepair
 
+/-!
+# Root witnesses in the padded layout
+
+Relates determinant nonvanishing to a root choice and extracts matching witnesses for
+odd blocks.
+-/
+
 namespace MMN
 open Matrix
 open scoped BigOperators

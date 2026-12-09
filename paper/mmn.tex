@@ -1,0 +1,915 @@
+\documentclass[onealgnum,hidelinks]{siamart251216}
+
+\usepackage{amssymb}
+\usepackage{algpseudocode}
+\usepackage{flafter}
+
+% Allow TeX to resolve otherwise overfull lines without changing SIAM geometry.
+\setlength{\emergencystretch}{2em}
+
+\DeclareMathOperator{\Pf}{Pf}
+\DeclareMathOperator{\Bypass}{Bypass}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\poly}{poly}
+
+\title{Polynomial-Size Matching-Mimicking Networks}
+\author{Jiashuo Li\thanks{Zhengzhou University of Light Industry, Zhengzhou, Henan, China (\email{542413340519@zzuli.edu.cn}).}}
+\headers{Matching-Mimicking Networks}{Jiashuo Li}
+\hypersetup{pdftitle={Polynomial-Size Matching-Mimicking Networks},pdfauthor={Jiashuo Li},pdfkeywords={matching-mimicking networks, perfect matching, graph sparsification, delta-matroids, parameterized complexity, Pfaffians}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A matching-mimicking network preserves perfect-matching feasibility under every deletion of labeled terminals. We prove that every undirected simple graph with $k$ terminals has a matching-mimicking network on $O(k^4)$ vertices and that such a network can be constructed in randomized polynomial time. This settles the size question of Wahlstr\"om and gives a randomized solution to his construction question. For an $n$-vertex input and any error bound $0<\delta<1$, the randomized algorithm runs in $\poly(n,\log(1/\delta))$ bit-time and preserves all states simultaneously with probability at least $1-\delta$. We also prove an $\Omega(k^2)$ lower bound on the number of internal vertices, even for bipartite inputs, and give a deterministic construction in $2^k n^{O(1)}$ bit-time and polynomial space, with a polynomial-time bound when the maximum feasible-state size (or its symmetric-difference distance from a supplied feasible state) is bounded. The proofs combine local graph reductions with Pfaffian rank bounds and Tutte's theorem. All four main theorems are formalized in Lean~4.
+\end{abstract}
+
+\begin{keywords}
+matching-mimicking networks, perfect matching, graph sparsification, delta-matroids, parameterized complexity, Pfaffians
+\end{keywords}
+
+\begin{MSCcodes}
+05C70, 05C85, 68R10
+\end{MSCcodes}
+
+\section{Introduction}\label{sec:intro}
+
+Suppose a graph is attached to a larger graph through just $k$ distinguished vertices. For the existence of a perfect matching in the larger graph, it matters which of these vertices can be left to the outside while all the others are matched inside. Can we replace the graph by a smaller one that offers exactly the same choices, regardless of what is attached to it?
+
+Such a replacement is called a matching-mimicking network, introduced by Eppstein and Vazirani in the \emph{SIAM Journal on Computing} (SICOMP, 2021)~\cite{eppstein2021}. Wahlstr\"om asked for polynomial-time construction of polynomial-size matching-mimicking networks at PARUWa 2020~\cite{wahlstrom2020} (\href{https://www.mimuw.edu.pl/~mp248287/paruw2/opl.pdf#page=8}{Problem~13, p.~8}), and for polynomial-size existence in the revised version of his SODA 2024 paper~\cite{wahlstrom2024} (\href{https://arxiv.org/pdf/2306.03605v2#page=33}{Section~7, p.~33}); see also Problem~7 of Jansen's survey~\cite{jansen2026}.
+We answer the existence question affirmatively and the construction question in randomized polynomial time. For an $n$-vertex input with $k$ terminals, our bounds are
+\[
+\begin{aligned}
+\text{Upper bound:}\quad &O(k^4)\text{ vertices},\\
+\text{Lower bound:}\quad &\Omega(k^2)\text{ internal vertices in the worst case},\\
+\text{Deterministic construction:}\quad &\min\{2^k,k^{r+2}\}\,n^{O(1)}\text{ time},\\
+\text{Randomized construction:}\quad &n^{O(1)}\text{ time (constant error)}.
+\end{aligned}
+\]
+Both constructions achieve the quartic size bound. The deterministic bound is stated for $k\ge2$, where $r$ bounds the size of every feasible state (or its symmetric-difference distance from a supplied feasible state); for $k\le1$ the construction takes polynomial time. The randomized algorithm has error at most $\delta$ in time $\poly(n,\log(1/\delta))$.
+
+Let $G$ be a finite undirected simple graph with a labeled set $T$ of $k$ terminals. Write $I_G=V(G)\setminus T$ and $G_X=G[I_G\cup X]$ for $X\subseteq T$. The matching information at the terminals is precisely the family
+\[
+\mathcal F(G,T)=\{X\subseteq T:G_X\text{ has a perfect matching}\}.
+\]
+If $J$ shares exactly $T$ with $G$, then
+\[
+G\cup J\text{ has a perfect matching}
+\iff \exists X\in\mathcal F(G,T):T\setminus X\in\mathcal F(J,T).
+\]
+Thus the family suffices for matching in any such union. We call its members \emph{feasible states}. Two graphs on the same terminal labels are \emph{equivalent} if their state families coincide. A matching-mimicking network for $(G,T)$ is any such equivalent graph $H$; thus for every $X\subseteq T$,
+\begin{equation}\label{eq:mmn}
+ G[I_G\cup X]\text{ has a perfect matching}\quad\Longleftrightarrow\quad
+ H[I_H\cup X]\text{ has a perfect matching}.
+\end{equation}
+Equivalently, $G-S$ and $H-S$ agree on perfect-matching feasibility for every $S\subseteq T$. When the graph is understood we write $I=I_G$.
+
+In their work on parallel matching in one-crossing-minor-free graphs, Eppstein and Vazirani constructed matching-mimicking networks for at most three terminals; Eppstein~\cite{eppstein2019} extended the analysis to four. Finiteness of the possible state families implies a size bound depending only on $k$. For bipartite graphs, the cut-covering lemma gives $O(k^3)$ vertices~\cite[Section~7]{wahlstrom2024}. For general graphs, a matching delta-matroid can be encoded by a matrix in $O(k^3\log n)$ bits, and an $O(k^3)$-bit encoding is known to exist~\cite[Section~7]{wahlstrom2024}. Such encodings do not themselves provide small graphs.
+Rather than reconstructing a graph from its algebraic encoding, we use algebra to find redundant structure in the graph itself. The key is to study which infeasible states become feasible when a matched pair is bypassed.
+
+\subsection{Main results}\label{sec:results}
+
+For the upper bound put
+\[
+ B(k)=\begin{cases}
+ 1,& k=0,\\[2pt]
+ 2k+2\binom{k}{2}\left(\binom{5k}{2}+3k\right),& k\ge1.
+ \end{cases}
+\]
+\begin{theorem}[Quartic upper bound]\label{thm:upper}
+Every graph with $k$ labeled terminals has a matching-mimicking network on at most $B(k)\le 58(k+1)^4$ vertices.
+\end{theorem}
+
+\begin{theorem}[Quadratic lower bound]\label{thm:lower}
+For every $k\ge4$, put $m=\lfloor k/4\rfloor$. There is a bipartite graph with $k$ terminals for which every matching-mimicking network $H$, with no restriction on its bipartiteness, satisfies
+\[
+ |V(H)|\ge m^2+k-4m,\qquad |I_H|\ge m^2-4m.
+\]
+In particular, for $k\ge32$ the latter is at least $k^2/128$.
+\end{theorem}
+
+For the construction algorithms, let $\ell$ be one plus the length of the explicit binary graph input (\Cref{sec:time-space}). For $k,r\ge0$ write
+\[
+ L(k,r)=\sum_{j=0}^{\min\{k,r+2\}}\binom{k}{j}.
+\]
+\begin{theorem}[Deterministic construction]\label{thm:deterministic}
+A matching-mimicking network on at most $B(k)$ vertices can be constructed deterministically in bit-time $L(k,r)\ell^{O(1)}$ and peak total stack space $\ell^{O(1)}$ whenever every feasible state has size at most $r$. The same bound holds when a feasible state $Y$ is supplied and every feasible state $X$ satisfies $|X\triangle Y|\le r$. The parameter $r$ is not an input to either construction.
+\end{theorem}
+
+Every feasible state is a subset of $T$, so the first condition always holds with $r=k$. Since $L(k,k)=2^k$, this gives the general deterministic construction in bit-time $2^k\ell^{O(1)}$. For canonical simple-graph inputs, $\ell=(n+1)^{O(1)}$. Since $L(k,r)\le\min\{2^k,2k^{r+2}\}$ for $k\ge2$, the parameter-sensitive bounds give polynomial time for bounded $r$.
+
+Put $d=\binom{k}{2}$ and define
+\[
+ B_{\mathrm{rand}}(k)=\begin{cases}
+ 1,&k=0,\\[2pt]
+ 2,&k=1,\\[2pt]
+ 2k+2d\bigl(2k(k-2)+d\bigr),&k\ge2.
+ \end{cases}
+\]
+\begin{theorem}[Randomized polynomial-time construction]\label{thm:randomized}
+For every integer $b\ge1$, there is a randomized construction using a fixed number of independent uniform random bits, polynomial in $n$ and $b$, and running in bit-time $(\ell+b)^{O(1)}$ on every random tape. It outputs either a failure symbol or a graph $H$ on at most $B_{\mathrm{rand}}(k)\le8(k+1)^4$ vertices with the same terminal labels. With probability at least $1-2^{-b}$, the output is a graph satisfying~\eqref{eq:mmn} for all terminal states.
+\end{theorem}
+
+Taking $b=\lceil\log_2(1/\delta)\rceil$ for $0<\delta<1$ gives success probability at least $1-\delta$ in bit-time polynomial in $\ell$ and $\log(1/\delta)$.
+
+\subsection{Proof overview}\label{sec:overview}
+
+\emph{The upper bound.} By a terminal twist, we may assume that the internal vertices have a perfect matching $M_0$. Choose an equivalent graph with the fewest vertices and, subject to that, the most edges. What makes each pair of $M_0$ indispensable?
+
+Deleting a matched pair and joining its two neighborhoods across it preserves every feasible state. The only possible obstruction is that an infeasible state becomes feasible. We call such a state a repair witness. In our extremal graph, vertex minimality forces every matched pair to have a missing cross edge: otherwise the bypass would introduce no new states. Edge maximality gives a witness for adding each such edge.
+
+To compare repairs in a common algebraic representation, we clone every matched pair and eliminate the original internal vertices in the resulting Tutte matrix. The Pfaffian test for repairing an infeasible state is a linear functional on a space of dimension $\binom{k}{2}$. Successive basis selection shows that a large graph must have a state repaired by many pairs.
+
+A Tutte obstruction to that state localizes all but $O(k)$ repairers to terminal-free odd components crossed once by the fixed matching. Eliminating their roots and matched partners leaves a boundary of at most $5k$ vertices. We can rescale the skew-matrix contributions of these components independently while keeping their root adjacencies fixed. Retaining a basis of at most $\binom{5k}{2}$ contributions suffices; any further repairers would permit a reduction. Thus the quartic bound is the product of two quadratic bounds: the repair-space dimension and the number of repairs of a single state.
+
+\emph{The lower bound.} Here the task is to force the presence of distinct internal vertices. We use a bipartite grid in which each cell permits four single exchanges of terminal labels but forbids their double exchange. A tight Tutte barrier in any equivalent graph converts these demands into bijective slot assignments, hence into directed paths in an auxiliary graph. Menger's theorem then gives a common bottleneck for the exchanges in each cell. The feasible demands on rectangles force distinct cells to have distinct bottlenecks, giving the quadratic bound.
+
+\emph{The constructions.} The deterministic algorithm uses the same local reductions, testing safety by comparing state families. Adding one edge can increase the maximum feasible-state size by at most two, so a bound $r$ on that size in the relevant coordinates limits the states to be tested to size at most $r+2$.
+
+For the randomized construction, the difficulty is to find a safe reduction without enumerating witnesses. Let $Z$ be the terminal response matrix, $D$ the internal Tutte determinant, and $\Delta$ a nonzero maximal logarithmic Jacobian minor of $Z$. We show that $D^{k-1}\Delta$ is a polynomial whose monomials have incidence weight $2(k-1)$ at each internal vertex. If the cut of an odd internal set crossed once by $M_0$ attains this weight, specializing the response on that cut preserves all feasible states, so the set can be contracted. Otherwise the incidence weights bound the number of repairs of every infeasible state, and successive basis selection exposes a safe pair. Numerical recovery of one certificate monomial suffices for both reductions.
+
+\section{Preliminaries and normalization}\label{sec:prelim}
+
+\subsection{Terminal twisting}
+
+If $k = 0$, there is only one terminal state: take the zero-vertex graph if $G$ has a perfect matching, and a single isolated vertex otherwise. Henceforth assume $k \ge 1$. If $\mathcal{F}(G,T) = \emptyset$, an edgeless graph on the $k$ terminals together with one internal vertex suffices: the isolated internal vertex rules out every state, and $k + 1 \le 2k \le B(k)$.
+
+The terminal-twisting operation of Eppstein~\cite{eppstein2019} reduces the general case to graphs whose internal subgraph admits a perfect matching.
+
+\begin{lemma}[Terminal twisting]\label{lem:twist}
+For every $Y \subseteq T$, there is a terminal graph $G'$ satisfying
+\[
+\mathcal{F}(G',T) = \{X \triangle Y : X \in \mathcal{F}(G,T)\}
+\qquad \text{and} \qquad
+|V(G')| = |V(G)| + |Y|.
+\]
+\end{lemma}
+
+\begin{proof}
+For each $t\in Y$, attach a leaf $t^*$ to $t$ and transfer the terminal label to $t^*$. In state $X$ of $G'$, the leaf edges $tt^*$ for $t\in X\cap Y$ are forced. Removing their endpoints leaves exactly $G_{X\triangle Y}$: the original terminals remaining are
+\[
+(X\setminus Y)\cup(Y\setminus X)=X\triangle Y.
+\]
+Thus removing or restoring the forced edges gives a bijection between the perfect matchings of the two state graphs. The vertex count increases by $|Y|$, and symmetric difference with $Y$ is an involution.
+\end{proof}
+
+Choose a feasible state $X_{0}$ and apply \Cref{lem:twist} with $Y = X_{0}$. Call a terminal graph \emph{normalized} if the empty state is feasible, and fix a perfect matching $M_{0}$ of its internal graph $G[I]$. Unless stated otherwise, the arguments below apply to an arbitrary normalized graph; we undo the twist at the end.
+
+\subsection{Tutte matrices and Schur complements}\label{sec:tutte-schur}
+
+For a matrix $A$, write $A[Z]$ for its principal submatrix on index set $Z$. Fix a total ordering of the vertices of $G$. Assign each edge $e \in E(G)$ an independent indeterminate $x_{e}$ and form the generic skew-symmetric Tutte matrix $A$, with entries $x_{e}$ and $-x_{e}$ in the forward and reverse directions, respectively, and zero entries on the diagonal and at nonedges. We work over the characteristic-zero field $K = \mathbb{Q}(x_{e} : e \in E(G))$.
+
+For an even vertex set $Z$, each nonzero term in the Pfaffian expansion of $A[Z]$ corresponds to a perfect matching of $G[Z]$. Distinct perfect matchings yield distinct monomials, so
+\[
+\Pf A[Z] \neq 0 \iff G[Z] \text{ has a perfect matching}.
+\]
+The Pfaffian of the empty matrix is $1$, and for an odd-order skew-symmetric matrix we set it to $0$. More generally, for any skew-symmetric weighted matrix over a field of characteristic zero, a nonzero Pfaffian implies that its support graph has a perfect matching, even when the entries are not algebraically independent.
+
+For a skew-symmetric matrix partitioned by vertex sets $J, W$ as
+\[
+A = \begin{pmatrix} K_{0} & C \\ -C^{\top} & D \end{pmatrix},
+\qquad K_{0} \text{ invertible},
+\]
+the Schur complement obtained by eliminating $J$ is $D + C^{\top} K_{0}^{-1} C$, which is again skew-symmetric. Block elimination gives, for every $Z \subseteq W$,
+\[
+\det A[J \cup Z] = \det K_{0} \cdot \det\bigl((D + C^{\top} K_{0}^{-1} C)[Z]\bigr).
+\]
+Since the determinant of a skew-symmetric matrix equals the square of its Pfaffian in characteristic zero (both vanishing in odd order), Schur elimination preserves Pfaffian nonvanishing on principal submatrices containing $J$. All vertices eliminated below are mandatory internal vertices, so the same Schur complement governs every terminal state simultaneously.
+
+\section{Repair witnesses}\label{sec:repairs}
+
+Fix a normalized graph and an internal perfect matching $M_0$. We first ask what happens to the state family when one matched pair is removed. The local operation below preserves all feasible states; the difficulty is to avoid creating new ones.
+
+For an internal matching edge $uv \in M_{0}$, call a pair of distinct vertices $a \in N_{G}(u) \setminus \{v\}$ and $b \in N_{G}(v) \setminus \{u\}$ a \emph{cross edge} of $uv$, and define $H = \Bypass_{uv}(G)$ by deleting $u, v$ and adding all cross edges of $uv$. A perfect matching of $G_X$ projects to one of $H_X$ by one of the replacements
+\[
+\{uv\}\longmapsto\emptyset,\qquad
+\{au,vb\}\longmapsto\{ab\}.
+\]
+Thus $\mathcal F(G,T)\subseteq\mathcal F(H,T)$. The reverse replacements lift any perfect matching of $H_X$ using at most one new cross edge. Two new edges need not lift simultaneously. For example, take an internal edge $uv$ with two terminal leaves at each endpoint. Its bypass is $K_{2,2}$, making the state of all four terminals feasible for the first time. We say that the bypass of $uv$ \emph{repairs} $X$ if $X$ is infeasible in $G$ but feasible in $H$.
+
+\subsection{Cloning and edge saturation}\label{sec:cloning}
+
+Each bypass modifies the graph differently, making it awkward to compare repair witnesses across distinct pairs of $M_{0}$. We therefore pass from bypassing to an extension operation---\emph{cloning} a matched pair---so that all individual repairs can be represented simultaneously by principal submatrices of a single matrix.
+
+For an edge $e = uv \in M_{0}$, let $G_{e}^{(2)}$ be the graph obtained from $G$ by adding two new internal vertices $u', v'$ joined by the edge $u'v'$, together with all edges from $u'$ to $N_{G}(u) \setminus \{v\}$ and from $v'$ to $N_{G}(v) \setminus \{u\}$; no edges are placed between $\{u, v\}$ and $\{u', v'\}$. A state that is infeasible in $G$ but feasible in $G_{e}^{(2)}$ is called a \emph{clone-repair state} of $e$.
+
+Call the addition of a nonedge between two distinct vertices of $G$ \emph{safe} if it preserves the state family, and call $G$ \emph{edge-saturated} if no missing edge can be added safely. Observe that if all cross edges of a matched pair $e \in M_{0}$ are already present in $G$, then $\Bypass_{e}(G)$ simply deletes the two endpoints of $e$; conversely, any state matching of $\Bypass_{e}(G)$ extends to $G$ by restoring $e$. Such a matched pair can therefore be deleted safely.
+
+\begin{lemma}[Clone repair]\label{lem:clone}
+Suppose $G$ is normalized and $e\in M_0$. Every infeasible state made feasible by adding a missing cross edge of $e$ is a clone-repair state of $e$. Every clone-repair state of $e$ is an even state repaired by the bypass of $e$. In particular, if $G$ is edge-saturated and $e$ has a missing cross edge, then $e$ has a clone-repair state.
+\end{lemma}
+
+\begin{proof}
+Write $e=uv$ and let $ab$ be a missing cross edge of $e$, with $a\in N_G(u)$ and $b\in N_G(v)$. A state matching after adding $ab$ extends to the clone graph by adding $u'v'$ if $ab$ is unused, or replacing $ab$ by $au',v'b$ otherwise. In the other direction, the bypass replacements above can be applied separately to $\{u,v\}$ and $\{u',v'\}$: the pairs are nonadjacent, and their external matching endpoints are distinct. Hence
+\[
+\mathcal F(G+ab,T)\subseteq\mathcal F(G_e^{(2)},T)
+\subseteq\mathcal F(\Bypass_e(G),T).
+\]
+The clone graph has even internal order, so every clone-repair state is even. If $G$ is edge-saturated, the first family strictly contains $\mathcal F(G,T)$, giving the last assertion.
+\end{proof}
+
+\subsection{The Pfaffian rank bound}\label{sec:rank}
+
+A large graph has many matched pairs. We seek a single state witnessing the need for many of them, so that one Tutte obstruction can be used to study them together. The counting argument and the randomized construction use the same elementary observation. Consider vectors $v_1,\ldots,v_m$ in a $d$-dimensional space. Select bases $B_1,\ldots,B_R$ of the remaining span successively, removing their indices after each selection. At most $dR$ indices are selected. If $v_j$ is unselected, it lies in the span of every $B_i$. Hence, for any linear functional $f$,
+\[
+f(v_j)\ne0\ \Longrightarrow\ |\{i:f(v_i)\ne0\}|\ge R+1,
+\]
+since each basis contributes at least one index besides $j$. If each vector has a functional nonzero on it and on at most $R$ indices in total, all indices must be selected.
+
+The Pfaffian expansion uses ideas from Wahlstr\"om's representative-set method and cloning in Mader sparsification~\cite[Sections~4.1 and~6.1--6.2]{wahlstrom2024}. Put $R_k=\binom{5k}{2}+3k$, the repair bound to be established in \Cref{sec:tutte}.
+\begin{lemma}[A repair witness of large support]\label{lem:rank}
+Suppose $G$ is normalized and choose one clone-repair state $X_e$ for each $e\in M_0$. If $|M_{0}| > \binom{k}{2} R_{k}$, then some state in $\mathcal{U} = \{X_{e} : e \in M_{0}\}$ is repaired by more than $R_{k}$ bypasses.
+\end{lemma}
+
+\begin{proof}
+Construct a single auxiliary graph $\tilde{G}$ by adding a clone pair $Y_{e} = \{u_{e}', v_{e}'\}$ for every $e \in M_{0}$ simultaneously, with the adjacencies defined above and no edges between distinct clone pairs. Treat the clone vertices as additional optional terminals while retaining the original internal vertex set $I$ in every state. Form the generic Tutte matrix of $\tilde{G}$ over the field $\tilde{K}$ of rational functions in its independent edge variables. Since $G[I]$ has a perfect matching, eliminate $I$ by a Schur complement to obtain a skew-symmetric matrix $A'$ indexed by $T \cup \bigcup_{e \in M_{0}} Y_{e}$.
+
+Since unselected clone vertices are omitted, Schur elimination gives both tests in the same matrix:
+\[
+\begin{aligned}
+X\in\mathcal F(G,T)&\iff \Pf A'[X]\ne0,\\
+X\in\mathcal F(G_e^{(2)},T)&\iff \Pf A'[X\cup Y_e]\ne0.
+\end{aligned}
+\]
+
+Fix a total order on $T$, list the vertices of $X$ in that order, and append $u_{e}', v_{e}'$. Let $a_{e}, b_{e} \in \tilde{K}^{k}$ denote the terminal adjacency columns of $u_{e}'$ and $v_{e}'$ in $A'$, and put $c_{e} = A'[u_{e}', v_{e}']$. In the Pfaffian expansion of $A'[X \cup Y_{e}]$, terms pairing the two clone vertices contribute
+\[
+c_e\Pf A'[X]=0,
+\]
+since $X$ is infeasible in $G$. Every remaining term matches $u_{e}'$ and $v_{e}'$ to distinct terminals $i, j \in X$. Grouping the two ways to match $\{u_{e}', v_{e}'\}$ to $\{i, j\}$ yields the factor $a_{e,i} b_{e,j} - a_{e,j} b_{e,i}$, multiplied by a signed Pfaffian of $A'[X \setminus \{i, j\}]$. Hence there exist coefficients $\gamma_{X,ij} \in \tilde{K}$, depending only on $X, i, j$ and vanishing whenever $\{i, j\} \not\subseteq X$, such that
+\[
+\Pf A'[X\cup Y_e] = \sum_{i < j} \gamma_{X,ij} (a_{e,i} b_{e,j} - a_{e,j} b_{e,i}).
+\]
+Thus for each infeasible state $X$ there is a linear functional $f_X$ on $\bigwedge^2\tilde K^k$ such that $f_X(a_e\wedge b_e)\ne0$ precisely when $X$ is a clone-repair state of $e$. In matrix terms, the evaluations of these functionals on the repair vectors form a matrix of rank at most $\binom{k}{2}$.
+
+By the choice of $X_e$, each repair vector $a_e\wedge b_e$ has a witness functional $f_{X_e}$. Apply the preceding basis-selection observation with $d=\binom{k}{2}$ and $R=R_k$. Since $|M_0|>dR_k$, some witness functional must be nonzero on more than $R_k$ vectors. Its state $X\in\mathcal U$ is repaired by more than $R_k$ bypasses by \Cref{lem:clone}.
+\end{proof}
+
+\section{Component compression and the upper bound}\label{sec:compression}
+
+We first prove a compression lemma for components attached to a common separator. The effective boundary can be much smaller than the separator itself, because regular odd roots can be eliminated with their matched partners. A Tutte obstruction will then provide the separator needed for the repair bound.
+
+\subsection{Compressing regular components}
+
+\begin{lemma}[Component compression]\label{lem:compression}
+Suppose $G[I]$ has a fixed perfect matching $M_{0}$. For any $S \subseteq I$, partition $I\setminus S$ into nonempty blocks $C$ with no edges between distinct blocks (for example, the connected components of $G[I\setminus S]$), and put
+\[
+b_{C} = |\{uv \in M_{0} : u \in C,\ v \in S\}|.
+\]
+Call $C$ \emph{regular} if $b_{C} \le 1$, and \emph{exceptional} otherwise. Since $M_{0}$ is a perfect matching of $G[I]$, $|C| \equiv b_{C} \pmod{2}$. Let $h$ count the edges of $M_{0}$ with both endpoints in $S$, and define
+\[
+e = \sum_{C :\, b_{C} \ge 2} b_{C}, \qquad w = k + 2h + 2e.
+\]
+Then one can select at most $\binom{w}{2}$ regular components so that the following replacements, applied simultaneously to all unselected regular components, preserve the state family:
+\begin{itemize}
+\item If $b_{C} = 0$, delete $C$.
+\item If $b_{C} = 1$, replace $C$ by a single internal root $r_{C}$, adjacent to $s \in S \cup T$ if and only if $G[C \cup \{s\}]$ has a perfect matching, and nonadjacent to all other blocks.
+\end{itemize}
+The exceptional components and all edges unaffected by these replacements remain unchanged. Here $r_{C}$ denotes the endpoint in $C$ of its unique crossing edge of $M_{0}$.
+\end{lemma}
+
+\begin{proof}
+For each component $C$, let $R_{C}$ be the set of endpoints in $C$ of the $b_{C}$ crossing matching edges, and put $J_{C} = C \setminus R_{C}$. The restriction of $M_{0}$ to $J_{C}$ is a perfect matching, so $A[J_{C}]$ is generically invertible. Eliminate all $J_{C}$ simultaneously; their joint principal block is block diagonal because distinct components have no edges between them.
+
+Every neighbor of a component outside the component lies in $S \cup T$. Thus a regular even component ($b_{C} = 0$) contributes a skew-symmetric matrix $Q_{C}$ supported on $S \cup T$, whereas a regular odd component ($b_{C} = 1$) contributes such a matrix $Q_{C}$ together with a root $r_{C}$ carrying an effective adjacency vector on $S \cup T$. Neither edges nor Schur-complement entries appear between distinct regular roots. Each exceptional component leaves its crossing endpoints and their corresponding Schur-complement entries.
+
+Let $R$ be the regular odd roots, $S_0$ their mates in $S$, $S_1=S\setminus S_0$, and $E$ the exceptional crossing endpoints. The matching gives $|S_0|=|R|$, $|S_1|=2h+e$, and $|E|=e$. The remaining boundary is
+\[
+W=S_1\cup E\cup T,\qquad |W|=2h+2e+k=w.
+\] In the vertex order $S_{0}, R, W$, the matrix after the first elimination takes the block form
+\[
+A_{1} = \begin{pmatrix}
+Q & L & P \\
+-L^{\top} & 0 & U \\
+-P^{\top} & -U^{\top} & D
+\end{pmatrix}.
+\]
+The square block $L$ is invertible over $K$: specializing every edge of $M_{0}$ to weight $1$ and all other edges to weight $0$ keeps every eliminated block invertible and reduces $L$ to a signed permutation matrix, so $\det L$ is a nonzero rational function.
+
+For the second elimination, on $S_{0} \cup R$, direct multiplication verifies the identity
+\[
+\begin{pmatrix} Q & L \\ -L^{\top} & 0 \end{pmatrix}^{-1}
+=
+\begin{pmatrix} 0 & -L^{-\top} \\ L^{-1} & L^{-1} Q L^{-\top} \end{pmatrix}.
+\]
+The resulting Schur complement on $W$ is therefore
+\[
+\begin{aligned}
+Z &= D - P^{\top} L^{-\top} U + U^{\top} L^{-1} P \\
+  &\quad + U^{\top} L^{-1} Q L^{-\top} U.
+\end{aligned}
+\]
+Each contribution $Q_{C}$ from a regular component is supported on $S \cup T \subseteq S_{0} \cup W$ and hence enters $Q, P, D$ linearly while leaving $L$ and $U$ unchanged. For fixed $L$ and $U$, the residual matrix $Z$ is thus an affine function of these contributions.
+
+To absorb the omitted contributions into a small basis, we rescale each regular component by a nonzero factor $\lambda_C$. Write $K_C=A[J_C]$, $B_C=A[J_C,S\cup T]$ and, in the odd case, $a_C=A[J_C,\{r_C\}]$, using rectangular submatrix notation. The local Schur terms transform as
+\[
+\begin{aligned}
+Q_C=B_C^{\top}K_C^{-1}B_C
+ &\longmapsto \lambda_C^2 Q_C,\\
+a_C^{\top}K_C^{-1}B_C
+ &\longmapsto a_C^{\top}K_C^{-1}B_C,
+\end{aligned}
+\]
+under $B_C\mapsto\lambda_C B_C$ and (for odd components) $a_C\mapsto\lambda_C^{-1}a_C$. All other edge weights stay fixed. Thus the contribution can be scaled independently of the effective root adjacency; in the even case there is no root.
+
+These reweightings act on pairwise disjoint edge sets and preserve both the initially eliminated blocks and the matrices $L,U$. The residual matrix on $W$ has the form
+\[
+Z(\lambda)=Z_0+\sum_{C\text{ regular}}\lambda_C^2 Z_C,
+\]
+where the $Z_C$ are $w\times w$ skew-symmetric matrices over $K$ and $Z_0$ collects the fixed contributions, including those of the root adjacencies.
+
+Choose a basis of the span of the $Z_C$ from the components themselves. Since the skew-symmetric $w\times w$ matrices have dimension $\binom{w}{2}$, there is a family $\mathcal C_*$ of at most $\binom{w}{2}$ components and nonzero coefficients $\beta_C\in K$ such that
+\[
+\sum_{C\text{ regular}} Z_C=\sum_{C\in\mathcal C_*}\beta_C Z_C.
+\]
+(Discard any basis elements with zero coefficient.) Work over an algebraic extension of $K$ containing square roots $\lambda_C$ of these nonzero coefficients.
+
+Delete the unselected even components and replace the unselected odd components by their roots. For each such odd component, the root-to-$s$ entry after eliminating $J_C$ is nonzero precisely when $A[C\cup\{s\}]$ is invertible, by Schur elimination on that principal submatrix. This is equivalent to $G[C\cup\{s\}]$ having a perfect matching. Give each new root edge its corresponding Schur-complement entry. This preserves the root adjacency vector while removing the contribution $Q_C$.
+
+Reweight only the selected components as above. All eliminated internal blocks remain invertible, including the second block, whose determinant is $(\det L)^2$. The weighted reduced graph has residual
+\[
+Z_0+\sum_{C\in\mathcal C_*}\lambda_C^2 Z_C
+ = Z_0+\sum_{C\text{ regular}} Z_C=Z(1).
+\]
+Let $G'$ be the support of the reduced weighted graph. For each $X\in\mathcal F(G,T)$, Schur elimination gives $\det Z(1)[(W\setminus T)\cup X]\ne0$, hence $X\in\mathcal F(G',T)$.
+
+Conversely, lift a state matching by replacing each root edge $r_Cs$ with a perfect matching of $G[C\cup\{s\}]$ and restoring $M_0$ on each deleted even component. The pieces are disjoint because the components and the matched boundary vertices $s$ are distinct. This gives $\mathcal F(G',T)\subseteq\mathcal F(G,T)$ and proves equality.
+\end{proof}
+
+For a family $\mathcal{A}$ of regular components, let $Q_{\mathcal{A}}(G)$ denote the graph obtained by applying the replacements of \Cref{lem:compression} to the components in $\mathcal{A}$. The matching-lifting argument at the end of the proof also shows monotonicity:
+\begin{equation}\label{eq:monotone}
+\mathcal{F}(Q_{\mathcal{B}}(G), T) \subseteq \mathcal{F}(Q_{\mathcal{A}}(G), T) \subseteq \mathcal{F}(G, T)
+\qquad (\mathcal{A} \subseteq \mathcal{B}).
+\end{equation}
+Indeed, each replaced component can be restored independently because the boundary $S \cup T$ is unchanged.
+
+\begin{corollary}\label{cor:single}
+If more than $\binom{w}{2}$ regular components have more than one vertex, then at least one of them can be replaced individually without changing the state family. The replacement deletes at least two internal vertices and preserves an internal perfect matching.
+\end{corollary}
+
+\begin{proof}
+By \Cref{lem:compression}, at least one nonsingleton regular component $C$ is unselected; by~\eqref{eq:monotone}, replacing it alone is safe. Since $|C|\equiv b_C\pmod 2$, either replacement deletes at least two vertices. In the odd case $M_0$ restricts to a perfect matching on $C$ and the original mate of $r_C$, so their root edge survives. In both cases the remaining edges of $M_0$ form an internal perfect matching.
+\end{proof}
+
+\subsection{Tutte obstructions and the repair bound}\label{sec:tutte}
+
+We separate the combinatorial count from the compression argument, since the same count will also be used in the randomized construction.
+
+Fix an infeasible even state $X$, a set $B\subseteq I\cup X$, and a partition of $G_X-B$ into nonempty blocks $D$ with no edges between them and positive deficiency $\eta$, the number of odd blocks minus $|B|$. Such a partition exists by Tutte's theorem~\cite{tutte1947}, taking the connected components. Since $G_X$ has even order, $\eta$ is even and at least two. Put $S=B\cap I$, let $h$ count the matching edges inside $S$, and put $b_D=|M_0\cap\partial D|$ and $t_D=|D\cap X|$, where $\partial D$ is the edge boundary of $D$.
+
+A repairing edge must meet $S$, and cannot join $S$ to a singleton block. Indeed, bypassing a pair outside $B$ removes two vertices from one block without joining different blocks, so the odd-block count cannot decrease. If the pair joins $u\in S$ to a singleton outside $B$, deleting $u$ from the separator and removing the singleton decreases both the separator size and the odd-block count by one: every new cross edge meets the remaining separator or an omitted terminal. In either case positive deficiency persists, since every odd block contains an odd component.
+
+Let $e=\sum_{b_D\ge2}b_D$, $\sigma=\sum_{b_D\ge2}(b_D-1)$, and $a=|\{D:b_D=1,\ t_D>0\}|$. Let $q_0$ count the terminal-free blocks with $b_D=1$ and $q_1$ count those of order at least three. The parity identity $|D|\equiv b_D+t_D\pmod 2$ holds for every block, so these $q_0$ blocks are odd. The matching gives $|S|=2h+e+a+q_0$, and the deficiency is
+\[
+\eta=\sum_D(\mathbf{1}_{|D|\,\mathrm{odd}}-b_D)-2h-|B\cap X|.
+\]
+The parity identity gives
+\[
+\mathbf{1}_{|D|\,\mathrm{odd}}-b_D\le
+\begin{cases}
+t_D,&b_D=0,\\
+t_D-\mathbf{1}_{t_D>0},&b_D=1,\\
+-(b_D-1),&b_D\ge2.
+\end{cases}
+\]
+Sum over the blocks and use $|B\cap X|+\sum_Dt_D=|X|\le k$ to obtain the common budget
+\begin{equation}\label{eq:barrier-budget}
+2h+\sigma+a\le k-\eta,\qquad e\le2\sigma.
+\end{equation}
+By the restriction on repairing edges just proved, their number is at most $h+e+a+q_1$: they either lie in $S$, enter an exceptional block, enter a block containing a terminal with $b_D=1$, or enter one of the $q_1$ blocks. These identities and inequalities hold for every such partition.
+
+\begin{lemma}[Reduction from a Tutte obstruction]\label{lem:tutte}
+Put $R_{k} = \binom{5k}{2} + 3k$. If an infeasible even state $X$ of a normalized graph is repaired by more than $R_{k}$ edges of $M_{0}$, then for every $B\subseteq V(G_X)$ and every partition of $V(G_X)\setminus B$ into nonempty blocks with no edges between them and more than $|B|$ odd blocks, some terminal-free odd block of order at least three can be reduced to its root without changing the state family.
+\end{lemma}
+
+\begin{proof}
+Apply the count above to the given partition. The nonempty blocks $C=D\cap I$ partition $I\setminus S$ with no edges between them, and $b_C=b_D$. Thus \Cref{lem:compression} applies with effective boundary order
+\[
+w=k+2h+2e\le k+2h+4\sigma\le5k.
+\]
+By~\eqref{eq:barrier-budget}, $h+e+a\le2k$, so more than $R_k=\binom{5k}{2}+3k$ repairs imply $q_1>\binom{5k}{2}\ge\binom w2$. At least one of these terminal-free nonsingleton blocks is unselected by \Cref{lem:compression}; by~\eqref{eq:monotone}, replacing it alone is safe.
+\end{proof}
+
+Lemmas~\ref{lem:clone} and~\ref{lem:rank} combine with \Cref{lem:tutte} into a local reduction principle: whenever an edge-saturated normalized graph has more than $\binom{k}{2} R_{k}$ internal matching edges, either a matched pair can be deleted directly, or some witness state identifies a safely reducible component at any of its positive-deficiency Tutte partitions. In particular, this principle applies immediately to a vertex-minimal, edge-maximal equivalent graph.
+
+\begin{proof}[Proof of \Cref{thm:upper}]
+The cases $k = 0$ and $\mathcal{F}(G,T) = \emptyset$ were settled in \Cref{sec:prelim}. Otherwise normalize $(G,T)$ using a feasible state $X_{0}$ via \Cref{lem:twist}, and choose an equivalent normalized graph with the fewest vertices and, subject to this, the most edges. Fix an internal perfect matching $M_{0}$ of this graph. The local reduction principle just proved and the extremal choice imply $|M_0|\le\binom{k}{2}R_k$. Consequently, undoing the twist adds at most $k$ vertices to a normalized graph of order at most $k+2\binom{k}{2}R_k$. This gives the bound $B(k)$.
+
+For $k\ge1$, use $\binom{k}{2}\le(k+1)^2$ and $R_k\le28(k+1)^2$ to obtain
+\[
+B(k)\le 2k+56(k+1)^4\le58(k+1)^4.
+\] The same bound holds for $k=0$.
+\end{proof}
+
+\section{Quadratic lower bound}\label{sec:lower}
+
+To prove a quadratic lower bound, we construct a state family with a grid of independent local demands. In each cell, four exchanges are individually feasible but the corresponding double exchange is not. We will show that any realization must provide a separate vertex for every cell. The construction is related to the directed cut-sparsifier example of He, Li, and Wahlstr\"om~\cite[Lemma~21]{he2021}. To extract the exchange structure from an arbitrary mimicker, we use a tight Tutte barrier and its associated slot assignments, as in the transversal representation of a matching matroid~\cite{edmonds1965transversals}.
+
+\subsection{Maximum states and slots}\label{sec:linkages}
+
+A maximum feasible state leaves as few terminals unmatched as possible. At a tight Tutte barrier, this forces every odd component to receive precisely one unmatched vertex or one matching edge to the barrier. We can therefore describe maximum states by assignments between components and available vertices.
+
+\begin{lemma}[Slots at a tight barrier]\label{lem:linkage}
+Let $H$ be a terminal graph, and suppose $Y$ is a feasible state of maximum cardinality. Put $q=|T|-|Y|$. There is a set $B\subseteq V(H)$ and a relation $R\subseteq Q\times V(H)$, where $Q=B\cup(T\setminus Y)$, with the following properties:
+\begin{enumerate}
+\item $R$ contains $(v,v)$ for every $v\in Q$;
+\item for every feasible state $X$ of size $|Y|$, $B\cap(T\setminus X)=\emptyset$;
+\item for every $X$ of size $|Y|$ with $B\cap(T\setminus X)=\emptyset$, $X$ is feasible if and only if there is a bijection from $Q$ to $B\cup(T\setminus X)$ using only pairs in $R$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+A matching realizing $Y$ is a maximum matching of $H$: an augmenting path would preserve saturation of the internal vertices and increase the number of covered terminals. Thus the maximum matching leaves $q$ vertices exposed. By the Tutte--Berge formula, there is a set $B$ for which $H-B$ has $|B|+q$ odd components. Let $\mathcal D$ be these odd components.
+
+In any matching leaving exactly $q$ vertices exposed, each $C\in\mathcal D$ must either contain an exposed vertex or be incident with an edge of the matching to $B$. As there are only $|B|+q$ available vertices to account for these possibilities, equality forces each component to have exactly one such charge, every vertex of $B$ to be matched to a distinct odd component, and every exposed vertex to lie in an odd component. The even components are matched internally. In particular no vertex of $B$ is omitted in a maximum state.
+
+A component $C\in\mathcal D$ accepts a slot $z$ if either $z\in B$ and $H[C\cup\{z\}]$ has a perfect matching, or $z\in C$ and $H[C\setminus\{z\}]$ has a perfect matching. For a set $E$ of $q$ omitted terminals disjoint from $B$, a matching covering precisely $V(H)\setminus E$ exists exactly when there is a bijective assignment of the odd components to the slots $B\cup E$ they accept. Necessity follows from the preceding counting argument. Conversely the assigned local matchings, together with fixed perfect matchings of the even components obtained from $Y$, are disjoint and cover precisely the required vertices.
+
+Fix the assignment for $Y$ and label each odd component by its assigned slot in $Q$. Define $R(v,z)$ to hold when the component labeled $v$ accepts $z$. Then the base assignment is diagonal, and the three assertions follow.
+\end{proof}
+
+For a relation $R$ as in the lemma, call a set $P$ of size $|Q|$ \emph{assignable} if a bijection from $Q$ to $P$ respects $R$. Define a directed graph on $V(H)$ with an arc $v\to w$ whenever $v\in Q$, $v\ne w$, and $R(v,w)$ holds. For $A\subseteq Q$, $D\subseteq V(H)\setminus Q$, $|A|=|D|$, the set $(Q\setminus A)\cup D$ is assignable exactly when there are $|A|$ vertex-disjoint directed paths from $A$ to $D$. Indeed, a bijective assignment gives outdegree one on $Q$ and indegree one on $(Q\setminus A)\cup D$, counting fixed points as loops. Its nontrivial components consist of disjoint paths from $A$ to $D$ and directed cycles; only the paths are needed. Conversely the paths determine the assignment along their arcs, and diagonal assignments complete it off the paths.
+
+\begin{lemma}[A forbidden double exchange]\label{lem:transfer}
+Suppose $a,b$ are distinct vertices of $Q$, and $x,y$ are distinct vertices outside $Q$. Suppose each of the four single exchanges $Q-u+v$ ($u\in\{a,b\}$, $v\in\{x,y\}$) is assignable, but $(Q\setminus\{a,b\})\cup\{x,y\}$ is not. There is a vertex $c$ of $Q$ meeting every directed path from $\{a,b\}$ to $\{x,y\}$ in the relation graph.
+\end{lemma}
+\begin{proof}
+By the assignment--path correspondence, there is a path from each of $a,b$ to each of $x,y$, but there are no two vertex-disjoint paths from $\{a,b\}$ to $\{x,y\}$. The directed vertex form of Menger's theorem gives a one-vertex separator $\{c\}$ meeting every such path (endpoints are allowed in the separator).
+
+Every vertex outside $Q$ is a sink in the relation graph. Thus a separator outside $Q$ could meet only paths ending at that vertex. Since both $x$ and $y$ are reachable, this is impossible. Hence $c\in Q$.
+\end{proof}
+
+\subsection{The grid family}\label{sec:lb-family}
+
+\begin{proof}[Proof of \Cref{thm:lower}]
+For $m\ge1$, let $S_i=\{s_i,s_i'\}$ and $U_j=\{u_j,u_j'\}$ ($1\le i,j\le m$) be $4m$ distinct terminals, with $S=\bigcup_i S_i$ and $U=\bigcup_j U_j$. Construct a bipartite graph with left vertices $p_s$ ($s\in S$) and $p_{ij}$ (one per cell), and right vertices $S\cup U$ and $w_{ij}$ (one per cell). Only $S\cup U$ are terminals. Specify all edges by the left neighborhoods:
+\[
+N(p_s)=\{s\}\cup\{w_{ij}:1\le j\le m\}\ (s\in S_i),
+\qquad N(p_{ij})=\{w_{ij}\}\cup U_j.
+\]
+By bipartite balance, every feasible state has size $2m$. The state $S$ is realized by the base matching $\{p_ss:s\in S\}\cup\{p_{ij}w_{ij}:1\le i,j\le m\}$.
+
+For $s\in S_i$ and $u\in U_j$, exchanging $s$ for $u$ amounts to replacing the base edges
+\[
+\{p_ss,p_{ij}w_{ij}\}\quad\text{by}\quad\{p_sw_{ij},p_{ij}u\}.
+\]
+These exchanges can be made simultaneously whenever they use distinct cells and distinct terminal labels.
+
+Exchanging both labels of $S_i$ for both of $U_j$, however, is impossible: each retained source terminal $s\in S\setminus S_i$ must match to its unique neighbor $p_s$. Consequently every $w_{r\ell}$ outside row $i$ must match to $p_{r\ell}$. The two new terminals in $U_j$ can therefore be matched only to $p_{ij}$, which is impossible. Conversely all the cells of any rectangle with one or two rows and one or two columns can be realized simultaneously, by choosing distinct terminal labels in each row and column. These are the only grid properties we need.
+
+Let $H$ be an arbitrary equivalent graph. Apply \Cref{lem:linkage} to $Y=S$, so $Q=B\cup U$. In fact $B$ contains no terminal: every terminal is omitted in some feasible state of size $2m$ (for $U$ use $S$, and for $S$ use a single exchange). Thus all the preceding feasibility statements translate to slot assignments. Omission reverses the direction of the exchanges: a single exchange now deletes a vertex of $U_j$ from $Q$ and inserts a vertex of $S_i$. By \Cref{lem:transfer}, for each cell there is a vertex $c_{ij}\in Q$ meeting every path from $U_j$ to $S_i$.
+
+For any two distinct cells, use the rectangle of their row and column indices. Its feasible exchange yields as many disjoint paths as there are cells in the rectangle, starting in the chosen $U_j$ and ending in the chosen $S_i$. No two paths can connect the same $U_j$ to the same $S_i$, since they would realize the forbidden double exchange of that cell. It follows that there is exactly one path for each cell of the rectangle. The paths for the two specified cells must meet their respective vertices $c_{ij}$, so those vertices are distinct. Hence $|V(H)|\ge m^2$.
+
+For $k=4m+t$ with $0\le t<4$, append $t$ isolated terminals to the input. Deleting them from a mimicker gives a mimicker for the $4m$-terminal graph, by restricting to states omitting them. Therefore $|V(H)|\ge m^2+t$, giving $|I_H|\ge m^2-4m$. For $k\ge32$, we have $m\ge8$ and $k\le8m$, so
+\[
+|I_H|\ge m^2-4m\ge \frac{m^2}{2}\ge \frac{k^2}{128}.
+\]
+\end{proof}
+
+\section{Deterministic construction}\label{sec:deterministic}
+
+The reductions of the upper-bound proof can be found using perfect-matching decisions alone, without constructing the repair vectors or component contributions. We use deterministic polynomial-time maximum matching~\cite{edmonds1965, lovasz1986}.
+
+\subsection{The reduction algorithm}\label{sec:red-algo}
+
+To find a feasible state $Y$, for $q=0,1,\ldots,k$ add $q$ independent vertices adjacent to all terminals and test for a perfect matching. Such a matching exists precisely when the original graph has a feasible state of size $k-q$: deleting the $q$ added vertices and their matched terminal neighbors gives that state, and conversely the omitted terminals can be matched bijectively to the added vertices. The first successful test gives a maximum-cardinality feasible state by matching self-reduction; if all tests fail, the state family is empty. The cases $k = 0$ and $\mathcal{F}(G,T) = \emptyset$ are handled directly as in \Cref{sec:prelim}.
+
+\Cref{alg:deterministic} maintains the normalized state family $\mathcal F_*$; the two subroutines that require further explanation are the search for a Tutte obstruction and the construction of a safe quotient.
+
+\begin{algorithm}[!htbp]
+\caption{Deterministic construction}\label{alg:deterministic}
+\begin{algorithmic}[1]
+\Require Terminal graph $(G,T)$; optionally a feasible state $Y$
+\Ensure An equivalent graph on at most $B(k)$ vertices
+\State \textbf{if} $k=0$ \textbf{then} \Return the direct solution of \Cref{sec:prelim}
+\State Find $Y$ by padding if not supplied
+\State \textbf{if} no feasible state exists \textbf{then} \Return the empty-family network
+\State Twist by $Y$ and let $\mathcal F_*$ be the resulting state family
+\While{$|I|/2>\binom{k}{2}R_k$}
+    \State Recover an internal perfect matching $M_0$
+    \State Scan nonedges in fixed order, adding each if it preserves $\mathcal F_*$
+    \State Store a witness of every rejected edge during this scan
+    \If{some pair $e\in M_0$ has all cross edges present}
+        \State Delete its endpoints
+    \Else
+        \State Select one stored witness of a missing cross edge for each $e\in M_0$
+        \State Find a state $X$ among these witnesses with more than $R_k$ repairs
+        \State Find a positive-deficiency Tutte partition of $G_X$
+        \State Replace a terminal-free odd block of order at least three by a safe quotient
+    \EndIf
+\EndWhile
+\State \Return the graph obtained by undoing the twist by $Y$
+\end{algorithmic}
+\end{algorithm}
+
+A rejected edge remains unsafe after subsequent safe additions: its witness stays infeasible, while the matching witnessing the rejection persists. Thus a single scan suffices, and $M_0$ is still a perfect matching of the internal graph. If no pair can be deleted, Lemmas~\ref{lem:clone} and~\ref{lem:rank} guarantee that some selected witness has more than $R_k$ repairs. Testing the selected states in the bypass graphs $\Bypass_e(G)$ finds one with at most $|M_0|^2$ matching tests.
+
+\paragraph{Tutte obstruction} Put $J=G_X$. On a temporary copy of $J$, add missing edges one at a time as long as the resulting graph has no perfect matching. Let $J^+$ be the resulting edge-maximal graph without a perfect matching. By Tutte's theorem, there is a set $B$ with $o(J^+-B)>|B|$.
+
+Maximality implies that $B$ consists of universal vertices, that each component of $J^+-B$ is a clique of odd order, and that distinct components have no edges between them. Indeed, all missing edges within $B$, incident with $B$, or within a component could otherwise be added without destroying the obstruction. An even component could be joined to an odd component without reducing the odd-component count; hence no even component remains. The graph has even order, so the positive deficiency is at least two, and there are at least two components. Consequently the universal vertices are precisely $B$. Compute $B$ in this way using $O(N^2)$ perfect-matching tests and take $S=B\cap I$. Since $J\subseteq J^+$, the odd cliques still give a partition of $V(J)\setminus B$ into odd blocks with no edges between them; in particular $B$ is a Tutte obstruction of $J$.
+
+\paragraph{Single-block replacement} For each terminal-free nonsingleton odd block $C$ of $J^+-B$ and each proposed root $r\in C$, form the quotient retaining just $r$ from $C$ and joining it to $s\notin C$ precisely when $G[C\cup\{s\}]$ has a perfect matching. Test state-family equivalence with the current graph. \Cref{lem:tutte} guarantees a successful candidate whose root is the endpoint of the unique crossing matching edge. By the matching-lifting argument of \Cref{lem:compression}, no candidate creates feasible states. Apply the first successful replacement.
+
+Each round preserves the state family and removes at least two internal vertices, so an internal perfect matching remains available. By \Cref{lem:twist}, the final graph is equivalent to $(G,T)$ and has at most
+\[
+k + 2\binom{k}{2} R_{k} + |Y| \le B(k)
+\]
+vertices, matching the size bound of \Cref{thm:upper}.
+
+\subsection{Input model}\label{sec:time-space}
+
+We number the $k$ terminals first, followed by the $n-k$ internal vertices. The encoding records both vertex counts, the edge-record count, and the endpoint pairs in binary, with each integer prefixed by its unary digit length and a separator bit. To register every vertex, including an isolated vertex, append a diagonal record $(v,v)$ for each vertex; diagonal records do not create edges. If the original edge list has $a$ entries and $\ell$ denotes one plus the length of the resulting code, then
+\begin{equation}\label{eq:input-length}
+ n+a+1\le\ell\le65(n+a+1)^2.
+\end{equation}
+Indeed, the list has $a+n$ records, each occupying at least one bit. Each integer code uses at most a linear number of bits in the largest index or count, and the direct length bound before vertex registration is $16(n+a+1)^2$; substituting $a+n$ and adding one gives~\eqref{eq:input-length}. When a feasible state $Y$ is supplied, its $k$-bit mask is appended; its length is at most $\ell$.
+
+The time bounds below are for a fixed finite-alphabet multitape stack machine (with binary input and output); a step performs a fixed finite sequence of local stack operations. Space is the maximum, over the entire execution, of the sum of all stack lengths, including input and output. The use of finite alphabets makes this a bit complexity measure up to absolute constant factors.
+
+\subsection{Parameter-sensitive state enumeration}\label{sec:param-enum}
+
+A bound on state sizes, or on their distance from a known feasible state, allows us to restrict state enumeration.
+
+For any terminal graph $J$ with a nonempty state family, each feasible $X$ satisfies $|I_J|+|X|\le2\nu(J)$. Equality is attained: augment a state matching to a maximum matching, which still saturates $I_J$ since augmentation never exposes a matched vertex. Thus
+\begin{equation}\label{eq:maxstate}
+\max_{X \in \mathcal{F}(J,T)} |X| = 2\nu(J) - |I_{J}|,
+\end{equation}
+which is computable in polynomial time.
+
+Let $Y$ be the state used for normalization, and let $K$ be the current normalized graph. We may test safety in either of two coordinate systems: directly in $K$ for the translated bound, or in its twist $K^Y$ for the original state-size bound. Write $r_*$ for the maximum state size in the chosen coordinates. In the first case $r_*=r_Y=\max\{|X\triangle Y|:X\in\mathcal F(G,T)\}$, computable by the padding search on the twisted input; in the second $r_*=\max\{|X|:X\in\mathcal F(G,T)\}$. This bound remains unchanged throughout the reduction.
+
+Adding one edge preserves the internal vertex count, and $\nu(J+ab)\le\nu(J)+1$. By~\eqref{eq:maxstate}, the new maximum state size is at most $r_*+2$. This applies in both coordinate systems, since twisting leaves the added edge unchanged. A component replacement, by~\eqref{eq:monotone}, only removes states, so its comparison needs states of size at most $r_*$; twisting preserves the inclusion. In original coordinates a test on $Z$ is implemented by testing $Z\triangle Y$ in the normalized graph; no explicit construction of $K^Y$ is needed. Witnesses are always stored in normalized coordinates. Thus either version uses at most $L(k,r_*)$ states per comparison; the subsequent witness and barrier searches use only individual matching tests.
+
+For $k\ge2$, the geometric sum gives $L(k,r)\le\sum_{j=0}^{\min(k,r+2)}k^j\le2k^{r+2}$; also $L(k,r)\le2^k$, and $k\le1$ involves at most two states.
+
+\subsection{Time and space bounds}
+
+With $N=n+k\le2n$, \Cref{alg:deterministic} has $O(N+1)$ rounds. Each uses $O(N^2)$ state-family comparisons for saturation and $O(N^2)$ matching tests for witness and barrier searches. The at most $N$ root candidates each require $O(N+1)$ matching tests and one comparison. Since a comparison uses at most $2L(k,r)$ matching tests, the total, including initialization, is
+\[
+O\bigl((L(k,r)+1)(N+1)^3\bigr).
+\]
+Matching tests, graph operations and input canonicalization take polynomial bit-time in $\ell$. Since $L(k,r)\ge1$, the claimed bit-time follows.
+
+Equivalence comparisons are performed online with a bounded-subset cursor rather than storing a state table. Within a round, the only persistent witnesses are one $k$-bit subset per rejected nonedge, using $O(N^{2} k)$ bits, while all remaining auxiliary structures require polynomial space. The iterative machine overwrites a polynomial-size state at each step, yielding polynomial peak total stack space independent of the number of iterations.
+
+This completes the proof of \Cref{thm:deterministic}.
+\section{Randomized construction}\label{sec:randomized}
+
+We now make the reductions independent of state enumeration. The polynomial certificate described in the proof overview yields either a safe odd-cut contraction or a uniform repair bound, which in turn gives a safe pair. Throughout this section, $d=\binom{k}{2}$, and we use the input convention of \Cref{sec:time-space}.
+
+\subsection{Randomized normalization}\label{sec:rand-init}
+
+Join two disjoint copies of $G$ by edges between corresponding terminals, obtaining $G^{(2)}$. Then
+\[
+\mathcal F(G,T)\ne\emptyset\quad\Longleftrightarrow\quad G^{(2)}\text{ has a perfect matching}.
+\]
+For $Y\in\mathcal F(G,T)$, use a perfect matching of $G_Y$ in each copy and the cross edges for $T\setminus Y$; conversely, the restriction of a perfect matching to the first copy realizes the state of terminals matched within it.
+
+We use a single integer evaluation for all matching tests on a graph. Say that an evaluation \emph{protects} a family of nonzero polynomials if none vanishes there. By the Schwartz--Zippel lemma~\cite{schwartz1980, zippel1979}, independent uniform edge weights in $\{1,\ldots,S\}$ fail to protect such a family with probability at most its total degree sum divided by $S$ (apply the lemma to the product). For a $v$-vertex graph, the nonzero principal Tutte determinants have degree sum at most $v2^v$. Thus a dyadic $S\ge\max(1,v)2^vB$ gives failure probability $v2^v/S\le 1/B$. This requires only $O(v+\log B)$ bits per weight; evaluate determinants on demand.
+
+Under a single good evaluation, self-reduction extracts a perfect matching of any feasible subset $U$ in at most $v^{2} + 1$ determinant queries: pick the first vertex $u \in U$, test $U \setminus \{u, w\}$ over neighbors $w \in U$ until a nonzero determinant is found, and recurse. Applied to $G^{(2)}$, this decides whether $\mathcal{F}(G,T) = \emptyset$ and, when nonempty, extracts a feasible state $Y$. The cases $\mathcal{F}(G,T) = \emptyset$ and $k = 0$ are handled as in \Cref{sec:prelim}; for $k=1$, parity forces a nonempty family to consist of exactly one state, realized by an isolated terminal or an edge from the terminal to a single internal vertex. Otherwise assume $k \ge 2$ and normalize by twisting $Y$ via \Cref{lem:twist}, adding at most $k$ internal vertices.
+
+\subsection{An integral response certificate}\label{sec:rand-cert}
+
+To preserve all nonzero response determinants under specialization, it suffices to preserve a transcendence basis (\Cref{sec:rand-cut}). A maximal Jacobian minor detects this independence; its exterior-product structure gives the required low-degree certificate.
+
+Let $G$ be the current normalized graph with internal vertex set $I$ ($|I| = 2m$) and fixed internal perfect matching $M$. Order vertices with $I$ before $T$, and partition the generic Tutte matrix over $\mathbb{Q}(x)$ as
+\[
+\begin{gathered}
+A = \begin{pmatrix} J & C \\ -C^{\top} & E \end{pmatrix},
+\qquad D = \det J,\\[3pt]
+Z = E + C^{\top} J^{-1} C,
+\qquad V = \begin{pmatrix} -J^{-1} C \\ I_{T} \end{pmatrix}.
+\end{gathered}
+\]
+Let $F_{X} = \det A[I \cup X]$ for $X \subseteq T$, and let $H_{ij}$ be the determinant obtained by bordering $J$ with terminal row $i$ and terminal column $j$. Since $G[I]$ has a perfect matching, $D \neq 0$, and block elimination yields the polynomial identities in $\mathbb{Z}[x]$:
+\begin{equation}\label{eq:border-ids}
+\begin{gathered}
+H_{ij} = D Z_{ij}, \qquad H_{ij}^{2} = D F_{\{i,j\}}\ (i \neq j),\\
+D \det H[X] = D^{|X|} F_{X}.
+\end{gathered}
+\end{equation}
+
+Since $AV=\binom{0}{Z}$ and $V^{\top}AV=Z$, differentiation gives $\mathrm dZ=V^{\top}(\mathrm dA)V$ (the terminal block of $V$ is constant). Hence, for $e=uv$ in vertex order,
+\[
+\partial_{x_e}Z=V_u\wedge V_v,\qquad
+L_e Z=x_e(V_u\wedge V_v),
+\]
+where the upper-triangular entries are identified with $\bigwedge^2 K^k$ and $L_e=x_e\partial_{x_e}$.
+
+Because $\mathbb{Q}(x)$ has characteristic zero, the rank $r \le d$ of this logarithmic Jacobian equals the transcendence degree of the response field $\mathbb{Q}(Z_{ij} : i < j)$ over $\mathbb{Q}$. If $r = 0$, every $Z_{ij}$ is constant; setting all terminal-incident edge variables to zero shows $Z = 0$, so only the empty state is feasible and $k$ isolated terminals already realize $\mathcal{F}(G,T)$.
+
+Assume henceforth that $r > 0$, and fix a nonzero $r \times r$ minor $\Delta$ of the logarithmic Jacobian, with rows indexed by terminal pairs $(i_{a}, j_{a})$ ($1 \le a \le r$) and columns indexed by edges $e_{b}$ ($1 \le b \le r$). Put $s_{0} = k - 1$ and $s = 2s_{0}$, and define
+\[
+\begin{aligned}
+P &= \det\bigl[D L_{e_{b}} H_{i_{a}j_{a}} - H_{i_{a}j_{a}} L_{e_{b}} D\bigr]_{1 \le a, b \le r} \in \mathbb{Z}[x],\\
+Q &= D^{s_{0}} \Delta.
+\end{aligned}
+\]
+The quotient rule gives $P=D^{2r}\Delta$. Its internal incidence degree $4r$ may be quadratic in $k$; the repair bound needs linear degree. The next lemma shows that $D^{k-1}$ already clears the denominators.
+
+\begin{lemma}[Integer certificate and incidence degrees]\label{lem:int-cert}
+$Q \in \mathbb{Z}[x]$, and $D^{2r} Q = D^{s_{0}} P$ in $\mathbb{Z}[x]$. Moreover, for every monomial $x^{\alpha}$ in the support of $Q$, the total exponent $\sum_{e \ni v} \alpha_{e}$ incident to any vertex $v$ equals $s = 2(k-1)$ if $v \in I$, and equals $\ell_{v}$ (the number of selected rows $(i_{a}, j_{a})$ containing $v$) if $v \in T$. Since $\ell_v\le k-1$, in particular $0 \le \alpha_{e} \le s$ for every edge $e$, and $\sum_{t \in T} \ell_{t} = 2r$.
+\end{lemma}
+
+\begin{proof}
+To show $Q \in \mathbb{Z}[x]$, fix any prime element $\pi$ of the unique factorization domain $\mathbb{Z}[x]$ and let $v_{\pi}$ be the corresponding discrete valuation. Among all nonzero $k \times k$ row minors $\det V_{B}$ of $V$ (at least one exists because $V$ contains the terminal identity block $I_{T}$), choose $B$ minimizing $v_{\pi}(\det V_{B})$. By Cramer's rule, every entry of $U = V V_{B}^{-1}$ lies in the valuation ring of $v_{\pi}$.
+
+Pad the $r \times r$ matrix of $\Delta$ to a $d \times d$ matrix by appending standard basis vectors for the $d-r$ unselected terminal pairs. Each appended column is a wedge of two terminal rows of $V$ (whose terminal block is the identity), and the padded determinant equals $\pm\Delta$. Substituting $V=UV_B$ factors out
+\[
+\det(\bigwedge^2 V_B)=(\det V_B)^{k-1},
+\]
+as is seen by triangularizing $V_B$ over an algebraic closure. Every entry of the remaining factor lies in the valuation ring.
+
+On the other hand, stacking $[J,C]$ with the coordinate selector rows of $B$ and taking the Schur complement of $J$ shows that $D\det V_B\in\mathbb Z[x]$. Hence
+\[
+v_\pi(D^{k-1}\Delta)\ge (k-1)v_\pi(D\det V_B)\ge0.
+\]
+This holds for every prime $\pi$ of $\mathbb Z[x]$, so $Q=D^{s_0}\Delta\in\mathbb Z[x]$. The identity $D^{2r}Q=D^{s_0}P$ follows from $P=D^{2r}\Delta$.
+
+Grade each edge variable by the incidence vector of its endpoints. Counting the rows and columns of the defining determinants gives the multidegrees
+\[
+\deg D=2\mathbf{1}_I,\qquad \deg H_{ij}=2\mathbf{1}_I+\mathbf{1}_{\{i,j\}}.
+\]
+Here $\mathbf{1}_S$ denotes the vertex incidence vector of $S$. The operators $L_e$ preserve this grading, so $\deg P=4r\mathbf{1}_I+\sum_a\mathbf{1}_{\{i_a,j_a\}}$. Subtracting degrees in $D^{2r}Q=D^{s_0}P$ gives $\deg Q=s\mathbf{1}_I+\sum_a\mathbf{1}_{\{i_a,j_a\}}$, as required.
+\end{proof}
+
+\subsection{Tight odd cuts}\label{sec:rand-cut}
+
+To contract an odd set safely, it is enough that each feasible state have a matching crossing its boundary just once. We can detect this property algebraically by making the weights of all crossing edges small. After cancellation of the common vanishing factor, the specialized response records exactly the states admitting such a matching.
+
+For any nonzero polynomial $F \in \mathbb{Z}[x]$ and nonnegative edge weight vector $w$, write $\mu_{F}(w)$ for the minimum $w$-weighted degree of a monomial in the support of $F$. Since $\det A[U]=(\Pf A[U])^2$ for even $|U|$, each monomial in its support is the product of two matching monomials. The squared monomial of any one perfect matching has coefficient $1$, since its doubled exponent vector cannot arise from two different matchings. Thus $\mu_{\det A[U]}(w)$ equals twice the minimum $w$-weight of a perfect matching of $G[U]$.
+
+Let $B_{1} \subseteq I$ be odd and crossed by exactly one edge $e_{*} \in M$, with endpoint $r_{1} \in B_{1}$. Write $\partial B_1$ for its edge boundary. For any expression $F$ in the edge variables, let $\widetilde F(t)$ denote the result of substituting $x_e\mapsto t x_e$ on $\partial B_1$. Every perfect matching of $I$ or $I\cup X$ crosses this boundary at least once, and $M$ crosses it once. Writing $\operatorname{ord}$ for the order at $t=0$ (with $\operatorname{ord}0=+\infty$), we have
+\[
+\operatorname{ord}\widetilde D=2,\qquad
+\operatorname{ord}\widetilde F_X\ge2.
+\]
+By $H_{ij}^2=DF_{\{i,j\}}$ and $Z_{ij}=H_{ij}/D$, it follows that $\operatorname{ord}\widetilde H_{ij}\ge2$ and $\operatorname{ord}\widetilde Z_{ij}\ge0$. Thus $\widetilde Z(t)$ is regular at zero; write $Z^0=\widetilde Z(0)$.
+
+For any terminal state $X$, Schur elimination gives
+\[
+\det\widetilde Z(t)[X]=\frac{\widetilde F_X(t)}{\widetilde D(t)}.
+\]
+The denominator has order two, so $\det Z^0[X]\ne0$ if and only if $\operatorname{ord}\widetilde F_X=2$. By the matching-monomial interpretation, this gives the criterion
+\begin{equation}\label{eq:single-crossing}
+\det Z^0[X]\ne0
+\quad\Longleftrightarrow\quad
+G_X\text{ has a perfect matching crossing }\partial B_1\text{ once}.
+\end{equation}
+The certificate will show that no nonzero principal determinant is lost in this specialization when the cut weight is tight.
+
+\begin{lemma}[Tight odd-cut contraction]\label{lem:tight-cut}
+For every support exponent $\alpha$ of $Q$ and every odd set $B_{1} \subseteq I$ crossed by exactly one edge of $M$, we have $\alpha(\partial B_{1}) := \sum_{e \in \partial B_{1}} \alpha_{e} \ge s$. If equality $\alpha(\partial B_{1}) = s$ holds for some support exponent $\alpha$ of $Q$ and $|B_{1}| \ge 3$, then contracting $B_{1}$ to its root $r_{1}$---deleting $B_{1} \setminus \{r_{1}\}$ and connecting $r_{1}$ to $v \notin B_{1}$ if and only if $G[B_{1} \cup \{v\}]$ has a perfect matching---preserves $\mathcal{F}(G,T)$, preserves an internal perfect matching, and removes at least two internal vertices.
+\end{lemma}
+
+\begin{proof}
+Logarithmic differentiation in the edge variables commutes with the scaling and preserves regularity at zero. Thus $\widetilde\Delta(t)$ is regular there, and $\widetilde\Delta(0)$ is the corresponding logarithmic Jacobian minor of $Z^0$. Since $Q=D^{s_0}\Delta$ and $\widetilde D$ has order two,
+\[
+\operatorname{ord}_{t=0}\widetilde Q
+=2s_0+\operatorname{ord}_{t=0}\widetilde\Delta\ge s.
+\]
+Distinct monomials in the edge variables remain distinct after the substitution, so this order is the minimum cut weight $\alpha(\partial B_1)$ over support exponents of $Q$. This proves the claimed inequality.
+
+Equality for a support exponent gives $\operatorname{ord}\widetilde Q=s$, hence $\widetilde\Delta(0)\ne0$. The $r$ selected entries of $Z^0$ are therefore algebraically independent over $\mathbb Q$.
+
+Put $K=\mathbb Q(x)$ and $\mathcal A=\mathbb Q[Z_{ij}:i<j]$. Scaling the cut variables embeds $K$ into $K(t)$ (the scaling is invertible over $\mathbb Q(t)$), and regularity puts the image of $\mathcal A$ in $K[t]_{(t)}$. Evaluation at zero thus defines a homomorphism $\varphi:\mathcal A\to K$, $Z_{ij}\mapsto Z^0_{ij}$.
+
+The selected entries $z=(z_1,\ldots,z_r)$ form a transcendence basis of $\operatorname{Frac}(\mathcal A)$ by maximality of the Jacobian rank. If $0\ne a\in\ker\varphi$, its minimal polynomial over $\mathbb Q(z)$ has nonzero constant term. Clearing denominators and applying $\varphi$ gives
+\[
+\sum_{j=0}^q c_j(z)a^j=0
+\quad\Longrightarrow\quad c_0(\varphi(z))=0,
+\qquad c_j\in\mathbb Q[z],\ c_0\ne0.
+\]
+This contradicts the independence of the selected entries of $Z^0$. Hence $\varphi$ is injective.
+
+For each $X\in\mathcal F(G,T)$, injectivity gives
+\[
+0\ne\varphi(\det Z[X])=\det Z^0[X].
+\]
+By~\eqref{eq:single-crossing}, a matching of $G_X$ crossing $\partial B_1$ once projects to the contracted graph. Conversely, lift a matching of the contracted graph by replacing its root edge $r_1v$ with a perfect matching of $G[B_1\cup\{v\}]$. This proves equivalence. Projecting $M$ preserves an internal perfect matching and removes $|B_1|-1\ge2$ internal vertices.
+\end{proof}
+
+To find a tight set, give edge $e$ capacity $\alpha_e+\mathbf{1}_{e\in M}$. Such a set consists of one endpoint of a matching edge and at least one whole matching pair. Enumerate the at most $2m(m-1)$ choices of these two edges and the orientation of the first. Merge the chosen endpoint and whole pair into the source, the other endpoint and all terminals into the sink, and contract every remaining matching pair, summing parallel capacities. The source-sink cuts are precisely sets of the required form with these choices fixed, and have capacity $\alpha(\partial B_1)+1\ge s+1$. Thus a minimum cut of value $s+1$ finds a tight set, if one exists. The three source vertices have total incident capacity at most $3(s+1)$, so unit augmentations require at most $3(s+1)+1$ searches per network.
+
+\subsection{Safe pairs}\label{sec:rand-loop}
+
+Without a nontrivial tight set, every nonsingleton regular odd component costs more than the minimum cut weight. The barrier budget of \Cref{lem:tutte} then bounds their number, independently of the witness.
+
+\begin{lemma}[Uniform repair bound without tight odd cuts]\label{lem:tight-free}
+Suppose no odd set $B_{1} \subseteq I$ with $|B_{1}| \ge 3$ and $|M \cap \partial B_{1}| = 1$ satisfies $\alpha(\partial B_{1}) = s$. Then every infeasible even state $X \subseteq T$ is repaired by at most $R_{*} := 2k(k-2) + r$ bypasses of edges in $M$.
+\end{lemma}
+
+\begin{proof}
+Take a Tutte obstruction of $G_X$ with its connected components as blocks, and use the notation and count of \Cref{sec:tutte}, with $M$ in place of $M_0$. Since $\eta\ge2$, the budget~\eqref{eq:barrier-budget} gives
+\[
+|S|-q_0=2h+e+a\le2(k-2).
+\]
+Each of the $q_0$ terminal-free blocks with $b_D=1$ has cut weight at least $s$ by \Cref{lem:tight-cut}. This weight is even, since $\alpha(\partial D)=s|D|-2\sum_{e\subseteq D}\alpha_e$. The $q_1$ nonsingleton blocks therefore have weight at least $s+2$. All these blocks send edges only to $S\cup T$, so their combined cut weight is bounded by the incidence degrees on $S\cup T$ in \Cref{lem:int-cert}:
+\[
+sq_0+2q_1\le s|S|+2r.
+\]
+Consequently the common repair count gives
+\[
+\begin{aligned}
+ h+e+a+q_1
+ &\le (1+s/2)(|S|-q_0)+r\\
+ &\le 2k(k-2)+r=R_*.
+\end{aligned}
+\]
+\end{proof}
+
+Clone all pairs of $M$ as in \Cref{lem:rank} and protect the nonzero principal determinants of the resulting Tutte matrix by a fresh evaluation. By \Cref{sec:rand-init}, the failure probability is at most $v_c2^{v_c}/S_c$, where $v_c=k+2|I|$ and $S_c$ is the box size.
+
+As in \Cref{sec:rank}, let $a_e,b_e$ be the terminal-to-clone columns of the evaluated Schur complement $A'$. The adjugate formula gives integer vectors $Da_e,Db_e$. On their exterior products, the Pfaffian expansion of \Cref{sec:rank} defines for every infeasible state $X$ a common linear functional with value $D^2\Pf A'[X\cup Y_e]$. Protection and $D\ne0$ make its nonzero values exactly the clone repairs of $X$.
+
+By Lemmas~\ref{lem:clone} and~\ref{lem:tight-free}, each such functional is nonzero on at most $R_*$ columns. Selecting $R_*$ successive bases over $\mathbb Q$ marks at most $dR_*$ pairs. If $m>dR_*$, an unmarked pair exists; the basis-selection observation of \Cref{sec:rank} implies that every repair functional vanishes on its column. By \Cref{lem:clone}, adding any missing cross edge of this pair is safe. If none is missing, delete the pair.
+
+\subsection{Recovering a certificate monomial}\label{sec:rand-bits}
+
+The two reductions need only a maximal Jacobian minor and the exponent vector of a single monomial of its certificate, not the coefficients of the full polynomial.
+
+\emph{Selecting a minor.} For the cleared Jacobian $[DL_eH_{ij}-H_{ij}L_eD]$, extend a nonsingular minor by a row and column until its remaining Schur complement is zero. This gives maximum numerical rank, which equals the generic rank if the evaluation protects one nonzero generic maximal minor (degree at most $d(2|I|+1)$). Protection also gives $D\ne0$.
+
+\emph{Computing minimum weight.} Let $h=|I|$. Determinant expansion gives the following bounds on the total degrees $d_F$ and coefficient $\ell_1$-norms $C_F$:
+\[
+\begin{aligned}
+d_D&=h, & C_D&=h!,\\
+d_P&=r(2h+1), & C_P&=r![(2h+1)h!(h+1)!]^r.
+\end{aligned}
+\] For any nonnegative integer weight vector $w$, \Cref{lem:int-cert} gives
+\[
+\mu_{Q}(w) = \mu_{P}(w) + (k - 1 - 2r)\mu_{D}(w).
+\]
+To evaluate $\mu_{F}(w)$ for $F \in \{P, D\}$, sample random multipliers $y_{e} \in \{1, \dots, S'\}$ and substitute $x_{e} = y_{e} 2^{j_{F} w_{e}}$ with $j_{F} = \operatorname{bitlength}(C_{F}(S')^{d_{F}})$. Writing $a$ for the value of the minimum-weight slice at $y$, we have
+\[
+F(x)=2^{j_F\mu_F(w)}(a+2^{j_F}z),\qquad z\in\mathbb Z.
+\]
+If $a\ne0$, the coefficient bound gives $0<|a|<2^{j_F}$, so, with $v_2$ the $2$-adic valuation,
+\[
+\left\lfloor\frac{v_2(|F(x)|)}{j_F}\right\rfloor=\mu_F(w).
+\]
+Logarithmic derivatives $L_{e} H_{ij}$ and $L_{e} D$ are computed simultaneously without symbolic differentiation by evaluating the determinant over the dual-number ring $\mathbb{Z}[\varepsilon]/(\varepsilon^{2})$, setting edge $e$ to $(x_{e}, x_{e})$ and all other edges to $(x_{f}, 0)$.
+
+\emph{Recovering an exponent.} Use the cap $c_*=2(k-1)+2r$, which bounds all exponents by \Cref{lem:int-cert}, and let $v=k+h$. Draw independent weights from a dyadic box of size at least $2v^2c_*$. Conditional on the other weights, $\mu_Q(w)$ as a function of $w_i$ is a concave piecewise-linear function with integer slopes in $[0,c_*]$. A tie between minimizers differing in coordinate $i$ requires one of its at most $c_*$ breakpoints. Taking a union bound over at most $v^2$ coordinates shows that the minimizing exponent is unique with probability at least $1/2$.
+
+To recover the minimizing exponent, query $\mu_Q$ at $w$ and at $(c_*+1)w\pm e_i$ for each coordinate $i$. Because each exponent lies between $0$ and $c_*$, the perturbations first minimize the original weight, then minimize or maximize the $i$th exponent among its minimizers. Writing $\mu=\mu_Q(w)$, the minimum and maximum of that coordinate are respectively
+\begin{align*}
+\alpha_i^-&=\mu_Q((c_*+1)w+e_i)-(c_*+1)\mu,\\
+\alpha_i^+&=(c_*+1)\mu-\mu_Q((c_*+1)w-e_i).
+\end{align*}
+The minimizing exponent is unique precisely when $\alpha_i^-=\alpha_i^+$ for every $i$.
+
+Accept only if all queries exist and $0\le\alpha_i^-=\alpha_i^+\le c_*$ for every $i$; this also caps erroneous outputs. A trial shares one independent multiplier vector across its valuation queries. Their leading slices have degree sum at most $(1+2v^2)(h+r(2h+1))$.
+
+\subsection{The algorithm}\label{sec:rand-algorithm}
+
+\Cref{alg:randomized} combines the two reductions using the numerical subroutines of Sections~\ref{sec:rand-init}--\ref{sec:rand-bits}. The budgets $R,p$ are specified below; return failure if a required numerical operation cannot be completed within its budget.
+
+\begin{algorithm}[!htbp]
+\caption{Randomized construction}\label{alg:randomized}
+\begin{algorithmic}[1]
+\Require Terminal graph $(G,T)$ and error parameter $b\ge1$
+\Ensure A graph on at most $B_{\mathrm{rand}}(k)$ vertices, or failure
+\State Search for a feasible state $Y$ by the double-copy test
+\State \textbf{if} $k\le1$ or no state is found \textbf{then} \Return the direct solution of \Cref{sec:rand-init}
+\State Twist by $Y$
+\For{$j=1,\ldots,R$}
+    \State \textbf{if} $|I|/2\le d(2k(k-2)+d)$ \textbf{then break}
+    \State Draw fresh evaluation data and extract an internal perfect matching $M$
+    \State Select a maximal minor of the evaluated cleared Jacobian
+    \State \textbf{if} rank is zero \textbf{then} replace $G$ by isolated terminals and \textbf{break}
+    \State Recover a candidate exponent $\alpha$ of $Q$ in at most $p$ trials
+    \If{the cut search with $\alpha,M$ finds a nontrivial tight set}
+        \State Contract it, testing root adjacencies by principal determinants
+    \Else
+        \State Draw a fresh clone evaluation and select successive bases
+        \State Choose an unmarked pair $e\in M$
+        \State Add a missing cross edge of $e$, or delete its endpoints if none exists
+    \EndIf
+\EndFor
+\State Undo the twist; return failure if the size bound is not met
+\State \Return the resulting graph
+\end{algorithmic}
+\end{algorithm}
+
+On a correct round, the evaluated rank is generic and, when positive, the recovered exponent belongs to the support of $Q$. Correctness of the two branches follows from \Cref{lem:tight-cut} and \Cref{sec:rand-loop}; rank zero was handled in \Cref{sec:rand-cert}.
+
+Every correct round either deletes at least two vertices (possibly adding edges) or adds one edge on the same vertex set. With $N=2n$, the integer potential
+\[
+\Phi(G)=|V(G)|(N^2+1)+(N^2-2|E(G)|)
+\]
+strictly decreases in both cases, and $0\le\Phi(G)<R=(N+1)(N^2+1)$. Thus at most $R$ rounds are needed. At termination $m\le d(2k(k-2)+d)$; undoing the terminal twist adds at most $k$ vertices and gives $|V(H)|\le B_{\mathrm{rand}}(k)$. Since $d\le(k+1)^2$ and $2k(k-2)+d\le3(k+1)^2$ for $k\ge2$, we obtain $B_{\mathrm{rand}}(k)\le8(k+1)^4$, also valid in the cases $k\le1$ treated above.
+
+\emph{Random bits and error probability.} For a fixed random tape allocation, put $\lambda(q)=1+\lfloor\log_2(q+1)\rfloor$ and $e=b+1+\lambda(R)$.
+Set $U=N^2(2N+1)$, $W=2N^2(2N+2N^2)$ and $J_*=(1+2N^2)(N+U)$. Use bit widths
+\[
+ \begin{aligned}
+t&=2N+\lambda(2N+U)+e+2, & a&=\lambda(W),\\
+p&=e+3, & c&=\lambda(pJ_*)+e+3.
+\end{aligned}
+\]
+Each width $j$ samples uniformly from $\{1,\ldots,2^j\}$ using exactly $j$ bits. The initial double copy uses $N^2t$ bits. Reserve $N^2t+pN^2(a+c)+4N^2t$ bits for each of $R$ rounds, using the needed prefix for the current graph and leaving the rest unused. Thus the total budget is
+\[
+ N^2t+R\bigl(5N^2t+pN^2(a+c)\bigr).
+\]
+Denote this number by $\mathsf{Bits}(n,b)$. It is polynomial in $n$ and $b$, including $n=0$. The code of $b$, the graph code and these bits form the machine input.
+
+Initialization is incorrect with probability at most $2^{-(b+1)}$. Conditional on a correct preceding history, principal determinant, maximal-minor and clone-evaluation failures in a round each have probability at most $2^{-(e+2)}$. Given a correct evaluation at the start of the round, recovery can fail only if no trial isolates or some valuation query is erroneous. Otherwise an accepted trial exists and its recovered exponent is genuine. Hence, conditional on a correct preceding history,
+\[
+\begin{aligned}
+\Pr(\text{recovery error}\mid\text{correct round evaluation})
+ &\le 2^{-p}+pJ_*/2^c\le2^{-(e+2)},\\
+\Pr(\text{round error})&\le 4\cdot2^{-(e+2)}=2^{-e}.
+\end{aligned}
+\]
+Here the second bound includes the three evaluation failures above. A union bound over initialization and the $R$ rounds bounds the probability of failure or an incorrect output by $2^{-(b+1)}+R2^{-e}\le2^{-b}$.
+
+\emph{Bit complexity.} All determinants of order $q$ are computed by Bird's division-free tabulated iteration~\cite{bird2011} in $O(q^4)$ ring operations. The same iteration over the dual-number ring uses a constant number of integer operations per ring operation. All orders $q$ are polynomial in $n$, including those of the Jacobian minors. The isolation weights and their perturbations have polynomial magnitude; the multiplier bit widths and $j_F$ are polynomial in $n$ and $b$, since $\log C_F$ and $d_F$ are polynomial in $n$. Thus the substituted integers have polynomial bit-length. In the determinant iteration, the norm $|a|+|b|$ of a dual number $a+b\varepsilon$ is submultiplicative. If all entry norms are bounded by $X\ge1$, the intermediate norms are bounded by
+\[
+X(4qX)^{q-1}.
+\]
+Its bit-length is polynomial, on every tape.
+
+Even on an incorrect tape, the recovery cap bounds each edge capacity by $c_*+1$, so the three source vertices have total incident capacity at most $3v(c_*+1)$ and unit augmentations take polynomial time. The canonical output edge list has at most $|V(H)|^2$ entries. The caps in \Cref{alg:randomized} bound loop counts on every tape, and the integer and graph routines operate on polynomial-length bit strings with bounded list operations. A fixed finite-alphabet machine implements these operations with polynomial overhead, yielding time $(\ell+b)^{O(1)}$ by~\eqref{eq:input-length}. If $\mathcal B$ is the set of tapes failing to return an equivalent graph of the prescribed size, the error bound in counting form is
+\[
+ |\mathcal B|\,2^b\le2^{\mathsf{Bits}(n,b)}.
+\]
+This completes the proof of \Cref{thm:randomized}.
+
+\section{Discussion}\label{sec:discussion}
+
+The worst-case minimum order of a matching-mimicking network is at least quadratic and at most quartic in $k$. For bipartite inputs the upper bound is cubic. A sharper analysis of the repair space or of the odd cuts of its certificates might narrow these gaps. It also remains open whether such networks can be constructed in deterministic polynomial time for general graphs, and whether a bound depending only on the number of terminals exists for weighted matchings~\cite{eppstein2021,wahlstrom2024}.
+
+\subsection*{Data availability and formalization}
+The four main theorems, including the machine-time, peak stack-space, random-bit and error bounds, are formalized in Lean~4~\cite{demoura2021} using Mathlib~\cite{mathlib2020}. The formalization uses alternative proofs of some intermediate results. The Lean source code and verification scripts are available at \url{https://github.com/jsli-xili/matching-mimicking-networks}.
+
+\section*{Acknowledgments}
+ChatGPT and Gemini were used to assist with exploration, Lean~4 formalization, and manuscript editing. The author takes full responsibility for the content.
+
+\begin{thebibliography}{15}
+
+\bibitem{bird2011}
+R.~S. Bird, \emph{A simple division-free algorithm for computing determinants}, Inform. Process. Lett., 111 (2011), pp.~1072--1074,
+\url{https://doi.org/10.1016/j.ipl.2011.08.006}.
+
+\bibitem{demoura2021}
+L.~de~Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and programming language}, in Automated Deduction -- CADE~28, Lecture Notes in Comput. Sci.~12699, Springer, 2021, pp.~625--635,
+\url{https://doi.org/10.1007/978-3-030-79876-5_37}.
+
+\bibitem{edmonds1965}
+J.~Edmonds, \emph{Paths, trees, and flowers}, Canad. J. Math., 17 (1965), pp.~449--467,
+\url{https://doi.org/10.4153/CJM-1965-045-4}.
+
+\bibitem{edmonds1965transversals}
+J.~Edmonds and D.~R. Fulkerson, \emph{Transversals and matroid partition}, J. Res. Natl. Bur. Standards Sect. B, 69B (1965), pp.~147--153,
+\url{https://nvlpubs.nist.gov/nistpubs/jres/69B/jresv69Bn3p147_A1b.pdf}.
+
+\bibitem{eppstein2019}
+D.~Eppstein, \emph{More matching-mimicking networks}, May 25, 2019,
+\url{https://11011110.github.io/blog/2019/05/25/more-matching-mimicking.html}, accessed 7 December 2026.
+
+\bibitem{eppstein2021}
+D.~Eppstein and V.~V. Vazirani, \emph{NC algorithms for computing a perfect matching and a maximum flow in one-crossing-minor-free graphs}, SIAM J. Comput., 50 (2021), pp.~1014--1033,
+\url{https://doi.org/10.1137/19M1256221}; preprint \href{https://arxiv.org/abs/1802.00084v2}{arXiv:1802.00084v2}.
+
+\bibitem{he2021}
+Z.~He, J.~Li, and M.~Wahlstr\"om, \emph{Near-linear-time, optimal vertex cut sparsifiers in directed acyclic graphs}, in 29th Annual European Symposium on Algorithms (ESA 2021), LIPIcs~204, 2021, 52:1--52:14,
+\url{https://doi.org/10.4230/LIPIcs.ESA.2021.52}.
+
+\bibitem{jansen2026}
+B.~M.~P. Jansen, \emph{Quo vadis, kernelization?}, Comput. Sci. Rev., 62 (2026), 101035,
+\url{https://doi.org/10.1016/j.cosrev.2026.101035}.
+
+\bibitem{lovasz1986}
+L.~Lov\'asz and M.~D. Plummer, \emph{Matching Theory}, North-Holland, 1986; AMS Chelsea Publishing, 2009,
+\url{https://doi.org/10.1090/chel/367}.
+
+\bibitem{mathlib2020}
+The Mathlib Community, \emph{The Lean mathematical library}, in Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP), ACM, 2020, pp.~367--381,
+\url{https://doi.org/10.1145/3372885.3373824}.
+
+\bibitem{schwartz1980}
+J.~T. Schwartz, \emph{Fast probabilistic algorithms for verification of polynomial identities}, J. ACM, 27 (1980), pp.~701--717,
+\url{https://doi.org/10.1145/322217.322225}.
+
+\bibitem{tutte1947}
+W.~T. Tutte, \emph{The factorization of linear graphs}, J. London Math. Soc., 22 (1947), pp.~107--111,
+\url{https://doi.org/10.1112/jlms/s1-22.2.107}.
+
+\bibitem{wahlstrom2020}
+M.~Wahlstr\"om, \emph{Matching-mimicking networks}, in Open Problems for PARUWa 2020, Problem~13, 2020,
+\url{https://www.mimuw.edu.pl/~mp248287/paruw2/opl.pdf}.
+
+\bibitem{wahlstrom2024}
+M.~Wahlstr\"om, \emph{Representative set statements for delta-matroids and the Mader delta-matroid}, in Proceedings of the 2024 Annual ACM-SIAM Symposium on Discrete Algorithms (SODA), SIAM, 2024, pp.~780--810,
+\url{https://doi.org/10.1137/1.9781611977912.31}; revised version, 2025, \href{https://arxiv.org/abs/2306.03605v2}{arXiv:2306.03605v2}.
+
+\bibitem{zippel1979}
+R.~Zippel, \emph{Probabilistic algorithms for sparse polynomials}, in Symbolic and Algebraic Computation (EUROSAM~79), Lecture Notes in Comput. Sci.~72, Springer, 1979, pp.~216--226,
+\url{https://doi.org/10.1007/3-540-09519-5_73}.
+
+\end{thebibliography}
+
+\end{document}
+

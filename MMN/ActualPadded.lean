@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.LayoutMatrix
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
+/-!
+# Padded matrix realization
+
+Builds the Tutte matrix in regular-layout coordinates over an algebraic closure and
+proves the block identities used by padded compression.
+-/
+
 set_option maxHeartbeats 4000000
 
 namespace MMN

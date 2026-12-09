@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.Normalization
 
+/-!
+# Assembly of disjoint matchings
+
+Combines matching witnesses on pairwise disjoint vertex sets and proves the resulting
+union is a matching.
+-/
+
 namespace MMN
 
 variable {V J : Type*}

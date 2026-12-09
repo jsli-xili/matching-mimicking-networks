@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.CandidateGraph
 import MMN.StateSearch
 
+/-!
+# Candidate search
+
+Defines matching-oracle families and state-cap conditions used by the deterministic
+construction.
+-/
+
 open scoped symmDiff
 
 namespace MMN

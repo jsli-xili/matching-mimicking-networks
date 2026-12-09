@@ -32,12 +32,13 @@ def mateTest (oracle : MatchingOracle k n) (G : EdgeListGraph k n)
     (S : Finset (Vertex k n)) (u v : Vertex k n) : Bool :=
   decide (v ∈ S) && G.adjacent u v && oracle G (removePair S u v)
 
-theorem mateTest_correct (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
-    (G : EdgeListGraph k n) (S : Finset (Vertex k n)) (u v : Vertex k n) :
+private theorem mateTest_correct_on (oracle : MatchingOracle k n) (G : EdgeListGraph k n)
+    (hok : ∀ S, oracle G S = true ↔ MatchingOn G.toGraph (S : Set (Vertex k n)))
+    (S : Finset (Vertex k n)) (u v : Vertex k n) :
     mateTest oracle G S u v = true ↔ v ∈ S ∧ G.toGraph.Adj u v ∧
       MatchingOn G.toGraph (removePair S u v : Set (Vertex k n)) := by
   simp only [mateTest,Bool.and_eq_true,decide_eq_true_eq,adjacent_eq_true]
-  rw [hok G (removePair S u v)]
+  rw [hok (removePair S u v)]
   tauto
 
 /-- Remove the edge incident to an active vertex of a perfect matching. -/
@@ -65,15 +66,21 @@ theorem matchingOn_remove_mate (G : EdgeListGraph k n)
       _ = f (f u) := congrArg f he
       _ = u := hf u
 
-/-- A feasible active vertex has a successful partner test. -/
+/-- A successful partner test leaves a matchable remainder. -/
+theorem mateTest_correct (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
+    (G : EdgeListGraph k n) (S : Finset (Vertex k n)) (u v : Vertex k n) :
+    mateTest oracle G S u v = true ↔ v ∈ S ∧ G.toGraph.Adj u v ∧
+      MatchingOn G.toGraph (removePair S u v : Set (Vertex k n)) :=
+  mateTest_correct_on oracle G (hok G) S u v
+
+/-- A vertex of a matchable active set has a successful partner test. -/
 theorem exists_mateTest (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
     (G : EdgeListGraph k n) (S : Finset (Vertex k n)) (u : Vertex k n) (hu : u ∈ S)
     (hm : MatchingOn G.toGraph (S : Set (Vertex k n))) : ∃ v, mateTest oracle G S u v = true := by
   obtain ⟨v, hv, ha, hr⟩ := matchingOn_remove_mate G S u hu hm
   exact ⟨v, (mateTest_correct oracle hok G S u v).mpr ⟨hv, ha, hr⟩⟩
 
-/-- The returned partner function is materialized from the selected pairs.
-Only local identities on active vertices are required. -/
+/-- A partner involution on the active vertices, along edges of the graph. -/
 def PartnerOn (G : EdgeListGraph k n) (S : Finset (Vertex k n))
     (f : Vertex k n → Vertex k n) : Prop :=
   ∀ x ∈ S, f (f x) = x ∧ G.toGraph.Adj x (f x) ∧ f x ∈ S
@@ -118,8 +125,9 @@ def extractMatching (oracle : MatchingOracle k n) (G : EdgeListGraph k n) :
 
 /-- On a feasible active set, deterministic matching extraction returns a partner
     involution satisfying the matching conditions. -/
-theorem extractMatching_spec (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
-    (G : EdgeListGraph k n) (vs : List (Vertex k n)) (S : Finset (Vertex k n))
+theorem extractMatching_spec_on (oracle : MatchingOracle k n) (G : EdgeListGraph k n)
+    (hok : ∀ S, oracle G S = true ↔ MatchingOn G.toGraph (S : Set (Vertex k n)))
+    (vs : List (Vertex k n)) (S : Finset (Vertex k n))
     (hcover : ∀ x ∈ S, x ∈ vs) (hm : MatchingOn G.toGraph (S : Set (Vertex k n))) :
     ∃ f, (extractMatching oracle G vs S).partner = some f ∧ PartnerOn G S f := by
   induction vs generalizing S with
@@ -132,7 +140,8 @@ theorem extractMatching_spec (oracle : MatchingOracle k n) (hok : MatchingOracle
     exact ⟨id,by simp [extractMatching],by simp [PartnerOn]⟩
   | cons u us ih =>
     by_cases hu : u ∈ S
-    · obtain ⟨v,hv⟩ := exists_mateTest oracle hok G S u hu hm
+    · obtain ⟨v,hvS,hva,hvr⟩ := matchingOn_remove_mate G S u hu hm
+      have hv := (mateTest_correct_on oracle G hok S u v).mpr ⟨hvS,hva,hvr⟩
       cases hM : (firstSuccess (mateTest oracle G S u) (vertices k n)).value with
       | none =>
         have h := (firstSuccess_none_iff ..).mp hM v (mem_vertices v)
@@ -140,7 +149,7 @@ theorem extractMatching_spec (oracle : MatchingOracle k n) (hok : MatchingOracle
         contradiction
       | some w =>
         have hw := (firstSuccess_sound _ _ _ hM).2
-        obtain ⟨hwS,hadj,hrem⟩ := (mateTest_correct oracle hok G S u w).mp hw
+        obtain ⟨hwS,hadj,hrem⟩ := (mateTest_correct_on oracle G hok S u w).mp hw
         have hcov : ∀ x ∈ removePair S u w, x ∈ us := by
           intro x hx
           obtain ⟨hxS,hxu,_⟩ := (mem_removePair S u w x).mp hx
@@ -155,6 +164,13 @@ theorem extractMatching_spec (oracle : MatchingOracle k n) (hok : MatchingOracle
         · exact he
       obtain ⟨f,hf,hpart⟩ := ih S hcov hm
       exact ⟨f,by simpa [extractMatching,hu] using hf,hpart⟩
+
+/-- Matching extraction with a solver correct on every input graph. -/
+theorem extractMatching_spec (oracle : MatchingOracle k n) (hok : MatchingOracleCorrect oracle)
+    (G : EdgeListGraph k n) (vs : List (Vertex k n)) (S : Finset (Vertex k n))
+    (hcover : ∀ x ∈ S, x ∈ vs) (hm : MatchingOn G.toGraph (S : Set (Vertex k n))) :
+    ∃ f, (extractMatching oracle G vs S).partner = some f ∧ PartnerOn G S f :=
+  extractMatching_spec_on oracle G (hok G) vs S hcover hm
 
 /-- The number of mate tests bounds the number of matching decisions. -/
 theorem extractMatching_tests_le (oracle : MatchingOracle k n) (G : EdgeListGraph k n)

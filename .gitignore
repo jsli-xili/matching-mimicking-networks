@@ -4,3 +4,15 @@ __pycache__/
 *.pyc
 *.olean
 *.ilean
+
+# Local LaTeX dependencies and build files
+/paper/siamart*.cls
+/paper/siamplain.bst
+/paper/*.aux
+/paper/*.log
+/paper/*.out
+/paper/*.toc
+/paper/*.fls
+/paper/*.fdb_latexmk
+/paper/*.synctex.gz
+/paper/main.pdf

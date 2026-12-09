@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.ActualPadded
 
+/-!
+# Support of a regular layout
+
+Develops the fibers and support properties of the coordinate layout used in the padded
+matrix argument.
+-/
+
 set_option maxHeartbeats 1000000
 
 namespace MMN

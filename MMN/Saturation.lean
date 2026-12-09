@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.EdgeListGraph
 import MMN.StateSearch
 
+/-!
+# State-family saturation
+
+Defines the matching oracle, rejected-edge witnesses, and the saturation pass that adds
+every safe missing edge.
+-/
+
 open scoped symmDiff
 
 namespace MMN

@@ -10,6 +10,13 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 
+/-!
+# Rank bounds for skew coordinates
+
+Defines the upper-pair coordinate space and proves the finite-dimensional spanning
+bounds used to count repair witnesses.
+-/
+
 namespace MMN
 
 open scoped BigOperators

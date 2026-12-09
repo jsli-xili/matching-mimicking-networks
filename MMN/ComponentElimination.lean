@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.CompressionBridge
 
+/-!
+# Component elimination
+
+Derives the zero-pattern and contribution identities that express component rows in the
+boundary residual.
+-/
+
 namespace MMN
 open Matrix
 open scoped BigOperators

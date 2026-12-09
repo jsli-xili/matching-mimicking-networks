@@ -8,6 +8,13 @@ import MMN.Rank
 import MMN.Schur
 import Mathlib.Tactic.LinearCombination
 
+/-!
+# Coordinates for skew-symmetric matrices
+
+Defines upper-triangular coordinates and a basis for the space of skew-symmetric
+matrices used in the rank argument.
+-/
+
 namespace MMN
 
 open scoped BigOperators

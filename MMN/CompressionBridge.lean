@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.CompressionScaling
 import MMN.CloneAll
 
+/-!
+# Component compression bridge
+
+Connects the padded determinant calculation to equivalence of feasible-state families
+after component replacement.
+-/
+
 namespace MMN
 open Matrix
 open scoped Matrix BigOperators

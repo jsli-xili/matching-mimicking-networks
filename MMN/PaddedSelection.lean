@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.PaddedCompression
 
+/-!
+# Two-stage padded selection
+
+Proves the selection and scaling statements used to retain bounded component
+contributions while preserving the boundary residual.
+-/
+
 namespace MMN
 open Matrix
 open scoped BigOperators

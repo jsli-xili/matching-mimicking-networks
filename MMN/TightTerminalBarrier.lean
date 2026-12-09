@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.DeficiencyBarrier
 
+/-!
+# Tight terminal barriers
+
+Transfers an even-deficiency barrier from a padded graph to the original graph and
+derives the tight odd-block system used in the quadratic lower bound.
+-/
+
 namespace MMN
 
 variable {k n : ℕ}
@@ -47,9 +54,9 @@ private theorem paddingActive_ncard {q : ℕ} (A : Finset (Fin q)) :
   rw [h,Set.ncard_coe_finset,Finset.card_union_of_disjoint hd]
   simp [P,Q,Vertex]
 
-/-- A feasible state omitting at least two terminals, maximal in cardinality,
-produces a tight closed odd-block system on the original graph. The auxiliary
-vertices used to find the separator do not appear in the resulting system. -/
+/-- A maximum-cardinality feasible state omitting at least two terminals
+produces a tight closed odd-block system on the original graph. The resulting
+system is indexed entirely by vertices of the original graph. -/
 theorem exists_tight_terminal_barrier (G : SimpleGraph (Vertex k n))
     (Y : Finset (Fin k)) (hY : Feasible G Y)
     (hmax : ∀ X, Feasible G X → X.card ≤ Y.card)

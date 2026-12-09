@@ -7,12 +7,19 @@ Authors: Jiashuo Li
 import MMN.MatchingQuery
 import MMN.LocalCandidate
 
+/-!
+# Barrier search
+
+Completes an infeasible state and extracts a Tutte obstruction, with specifications for
+the local candidate search.
+-/
+
 namespace MMN
 open EdgeListGraph
 
 variable {k n : ℕ}
 
-/-- A single-state completion is performed on a temporary graph. -/
+/-- Edge completion for a fixed infeasible state, used to obtain a Tutte barrier. -/
 structure NonmatchingCompletion (k n : ℕ) where
   graph : EdgeListGraph k n
   calls : ℕ
@@ -233,8 +240,8 @@ theorem blockAround_eq (G : EdgeListGraph k n) (S : Finset (Vertex k n))
       apply hbad
       simpa only [toGraph_addEdge] using hmax a b (Ne.symm he) hn
 
-/-- One candidate per possible root, computed in the temporary completion.
-The graph being reduced is not modified by this computation. -/
+/-- One root candidate for each vertex, formed from the edge-maximal
+completion of the fixed infeasible state. -/
 def completedRootCandidates (G : EdgeListGraph k n) (S : Finset (Vertex k n)) :
     List (Finset (Vertex k n) × Vertex k n) :=
   let B := universalOn G S

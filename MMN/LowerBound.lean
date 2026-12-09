@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.Basic
 
+/-!
+# Grid cut counting
+
+Proves the cardinality estimate for the family of grid cuts used in the quadratic lower
+bound.
+-/
+
 namespace MMN
 
 /-- A path is represented here by its vertex set. A simultaneous linkage

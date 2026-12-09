@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.RepairSearch
 
+/-!
+# Cross-edge witness search
+
+Finds a rejected cross edge and its feasible-state witness for each matched pair, and
+proves the scan's correctness.
+-/
+
 namespace MMN
 open EdgeListGraph
 

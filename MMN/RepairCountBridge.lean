@@ -8,6 +8,13 @@ import MMN.RegularBlocks
 import MMN.NormalizedCounting
 import Mathlib.Tactic.Choose
 
+/-!
+# Repair-count bridge
+
+Relates the fixed internal matching and bypass swaps to the rank-based count of repair
+witnesses.
+-/
+
 namespace MMN
 open scoped Classical
 
@@ -67,12 +74,13 @@ def RegularCompressionBound : Prop :=
 
 set_option maxHeartbeats 4000000 in
 /-- The repair bound depends only on the regular blocks of the given barrier. -/
-theorem bypass_repair_le_of_barrier {k n p : ℕ}
+theorem bypass_repair_le_unreserved_add_large {k n p : ℕ}
     (G : SimpleGraph (Vertex k n)) (e : Fin p × Bool ≃ Fin n)
     (hedge : ∀ j, G.Adj (.inr (e (j,false))) (.inr (e (j,true))))
-    (X : Finset (Fin k)) (C : OddBarrier G (retained X))
-    (hsmallBlocks : regularLargeCount C (retained ∅) (fixedPairMate e) ≤ (5*k).choose 2) :
-    (bypassRepairSet G e X).card ≤ repairBound k := by
+    (X : Finset (Fin k)) (C : OddBarrier G (retained X)) :
+    (bypassRepairSet G e X).card ≤
+      (internalBarrier C (retained ∅)).card - (regularOdd C (retained ∅) (fixedPairMate e)).card +
+        regularLargeCount C (retained ∅) (fixedPairMate e) := by
   classical
   let I : Set (Vertex k n) := retained ∅
   let S : Set (Vertex k n) := retained X
@@ -84,13 +92,6 @@ theorem bypass_repair_le_of_barrier {k n p : ℕ}
     cases x with
     | inl t => simp [I,retained] at hx
     | inr i => trivial
-  let T : Finset (Vertex k n) := Finset.univ.map ⟨Sum.inl,Sum.inl_injective⟩
-  have hT : ∀ x ∈ S, x ∉ I → x ∈ T := by
-    intro x _ hn
-    cases x with
-    | inl t => exact Finset.mem_map.mpr ⟨t,Finset.mem_univ _,rfl⟩
-    | inr i => exact False.elim (hn trivial)
-  have hTk : T.card ≤ k := by simp [T]
   let R := regularOdd C I f
   let B := internalBarrier C I
   let small : Finset R := Finset.univ.filter (fun c => (C.D c.val).card = 1)
@@ -106,8 +107,6 @@ theorem bypass_repair_le_of_barrier {k n p : ℕ}
     have h := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset R))
       (fun c => (C.D c.val).card = 1)
     simpa only [small,large,Finset.card_univ,Fintype.card_coe] using h
-  have hbudget : B.card - R.card ≤ 2*k := actual_single_cross_budget C T k hI hT hTk f hf hm
-  have hlarge : large.card ≤ (5*k).choose 2 := hsmallBlocks
   let repairs := bypassRepairSet G e X
   let u (j : Fin p) : Vertex k n := .inr (e (j,false))
   let v (j : Fin p) : Vertex k n := .inr (e (j,true))
@@ -166,8 +165,33 @@ theorem bypass_repair_le_of_barrier {k n p : ℕ}
   have hrsub : R.card ≤ B.card := by
     let ar : R → B := fun c => ⟨a c,(har c).2.1⟩
     exact Finset.card_le_card_of_injective (f := ar) (fun c d h => ha (congrArg Subtype.val h))
-  change repairs.card ≤ repairBound k
+  change repairs.card ≤ B.card - R.card + large.card
   rw [hc,hsmall] at hcount
+  omega
+
+set_option maxHeartbeats 4000000 in
+/-- The repair bound depends only on the regular blocks of the given barrier. -/
+theorem bypass_repair_le_of_barrier {k n p : ℕ}
+    (G : SimpleGraph (Vertex k n)) (e : Fin p × Bool ≃ Fin n)
+    (hedge : ∀ j, G.Adj (.inr (e (j,false))) (.inr (e (j,true))))
+    (X : Finset (Fin k)) (C : OddBarrier G (retained X))
+    (hsmallBlocks : regularLargeCount C (retained ∅) (fixedPairMate e) ≤ (5*k).choose 2) :
+    (bypassRepairSet G e X).card ≤ repairBound k := by
+  classical
+  let T : Finset (Vertex k n) := Finset.univ.map ⟨Sum.inl, Sum.inl_injective⟩
+  have hI : retained (n := n) (∅ : Finset (Fin k)) ⊆ retained X := by
+    intro x hx
+    cases x with
+    | inl t => simp [retained] at hx
+    | inr i => trivial
+  have hT : ∀ x ∈ retained (n := n) X, x ∉ retained ∅ → x ∈ T := by
+    intro x _ hn
+    cases x with
+    | inl t => exact Finset.mem_map.mpr ⟨t, Finset.mem_univ _, rfl⟩
+    | inr i => exact False.elim (hn trivial)
+  have hb := actual_single_cross_budget C T k hI hT (by simp [T])
+    (fixedPairMate e) (fixedPairMate_involutive e) (fixedPairMate_matching G e hedge)
+  have h := bypass_repair_le_unreserved_add_large G e hedge X C
   unfold repairBound
   omega
 
@@ -180,7 +204,7 @@ theorem bypass_repair_bound_of_regular_compression (hcomp : RegularCompressionBo
     (fun h => hbad ((feasible_iff_matchingOn G X).mpr h))
   exact bypass_repair_le_of_barrier G e hedge X C (hcomp k n p G e hk hext hedge X C)
 
-/-- Derive the main theorem from the regular compression bound. -/
+/-- The regular-component bound implies the quartic existence theorem. -/
 theorem mmn_of_regular_compression (h : RegularCompressionBound) : MMNStatement :=
   mmn_of_bypass_bound (bypass_repair_bound_of_regular_compression h)
 

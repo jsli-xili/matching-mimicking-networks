@@ -5,3 +5,10 @@ Authors: Jiashuo Li
 -/
 
 import MMN
+
+/-!
+# Result entry point
+
+Re-exports the public MMN theorem interface for the `MMN.Results` Lake target.
+-/
+

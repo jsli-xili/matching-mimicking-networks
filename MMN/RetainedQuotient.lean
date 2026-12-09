@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.PaddedGraphTransfer
 
+/-!
+# Quotients on retained vertices
+
+Constructs the quotient graph on retained vertices and proves the embedding and state
+correspondence used by padded reductions.
+-/
+
 namespace MMN
 open scoped Classical
 

@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.TutteBarrier
 
+/-!
+# Barrier budget
+
+Bounds the number of unreserved internal barrier vertices and converts this into a bound
+on the number of repairs.
+-/
+
 namespace MMN
 open scoped BigOperators
 

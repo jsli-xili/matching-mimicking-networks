@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.CompressionLift
 import MMN.Extremal
 
+/-!
+# Relabeling quotient states
+
+Defines the state map induced by a quotient and proves its cardinality and
+extremal-fiber properties.
+-/
+
 namespace MMN
 
 /-- Optional terminal retention on a quotient with an arbitrary internal type. -/

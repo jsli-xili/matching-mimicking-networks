@@ -6,6 +6,13 @@ Authors: Jiashuo Li
 
 import MMN.CompressionAlgebra
 
+/-!
+# Transporting component bases
+
+Proves congruence identities that transport component contributions through the Schur
+residual without changing their span.
+-/
+
 namespace MMN
 open Matrix
 open scoped BigOperators

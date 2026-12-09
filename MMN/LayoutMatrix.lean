@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.ActualLayout
 import MMN.PaddedGraphTransfer
 
+/-!
+# Matrix coordinates for a regular layout
+
+Defines the embeddings of boundary, root, and auxiliary vertices into the index type of
+the padded matrix.
+-/
+
 set_option maxHeartbeats 1000000
 
 namespace MMN

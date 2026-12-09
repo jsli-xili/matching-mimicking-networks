@@ -8,6 +8,13 @@ import MMN.Basic
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
+/-!
+# Skew Schur complements
+
+Establishes transpose, determinant, and nonsingularity identities for Schur complements
+of skew-symmetric matrices.
+-/
+
 namespace MMN
 
 open Matrix

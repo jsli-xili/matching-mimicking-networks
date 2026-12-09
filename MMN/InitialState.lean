@@ -7,6 +7,13 @@ Authors: Jiashuo Li
 import MMN.TerminalPadding
 import MMN.CandidateSearch
 
+/-!
+# Initial feasible states
+
+Uses terminal padding and matching self-reduction to find a maximum-cardinality feasible
+state and bounds the number of tests.
+-/
+
 namespace MMN
 open EdgeListGraph
 
