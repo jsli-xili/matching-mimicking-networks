@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25444377.svg)](https://doi.org/10.5281/zenodo.25444377)
 
-This repository contains the paper *Polynomial-Size Matching-Mimicking Networks* by Jiashuo Li and its Lean 4 formalization.
+This repository contains the paper _Polynomial-Size Matching-Mimicking Networks_ by Jiashuo Li and its Lean 4 formalization.
 
 [Paper (PDF)](paper/mmn.pdf) · [LaTeX source](paper/mmn.tex) · [SIAM LaTeX macros](https://epubs.siam.org/journal-authors)
 
