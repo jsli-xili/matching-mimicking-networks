@@ -1,8 +1,12 @@
 # Polynomial-Size Matching-Mimicking Networks
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25444377.svg)](https://doi.org/10.5281/zenodo.25444377)
+
 This repository contains the paper *Polynomial-Size Matching-Mimicking Networks* by Jiashuo Li and its Lean 4 formalization.
 
 [Paper (PDF)](paper/mmn.pdf) · [LaTeX source](paper/mmn.tex) · [SIAM LaTeX macros](https://epubs.siam.org/journal-authors)
+
+[Zenodo preprint (v2.0.0)](https://doi.org/10.5281/zenodo.25444377) · [All versions](https://doi.org/10.5281/zenodo.25444376)
 
 Let $G$ be a finite simple undirected unweighted graph with a labeled terminal set $T$ and internal vertex set $I$. A matching-mimicking network is a graph $H$ on the same terminal labels such that $G[I\cup X]$ has a perfect matching if and only if $H[I_H\cup X]$ does, for every $X\subseteq T$. We study the minimum size of such networks and algorithms for constructing them.
 
